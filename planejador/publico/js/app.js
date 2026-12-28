@@ -155,6 +155,12 @@ function mostrarPartes() {
   }));
 }
 
+function alcanceDe(contorno, giro) {
+  const angulo = (giro * Math.PI) / 180;
+  const [cos, sen] = [Math.cos(angulo), Math.sin(angulo)];
+  return Math.max(...contorno.flatMap(({ x, z }) => [Math.abs(x * cos + z * sen), Math.abs(z * cos - x * sen)]));
+}
+
 function mostrarMedidas() {
   mostrarPartes();
 
@@ -170,8 +176,10 @@ function mostrarMedidas() {
   const { casa } = projeto.tabuleiro;
   const largura = Math.max(medidas.x, medidas.z);
   const alertas = [];
-  if (largura > casa) alertas.push(`Passa da casa de ${casa} mm e vai bater na peça do lado.`);
-  else if (largura > casa * 0.85) alertas.push(`Fica apertada na casa de ${casa} mm.`);
+  const alcance = alcanceDe(medidas.contorno, atual.giro);
+  const passa = alcance - casa / 2;
+  if (passa > 0.1) alertas.push(`Passa ${Math.ceil(passa)} mm da casa de ${casa} mm e pode bater na peça do lado.`);
+  else if (alcance > casa * 0.425) alertas.push(`Fica apertada na casa de ${casa} mm.`);
   if (atual.arquivo && atual.usarBase && medidas.sobraDaBase > atual.base * 0.6) alertas.push('Bem mais larga que a base, pode tombar.');
   if (medidas.y > largura * 3.5) alertas.push('Alta e fina, pode tombar ou quebrar.');
   $('alertas').replaceChildren(...alertas.map((texto) => criar('li', '', texto)));
@@ -380,6 +388,7 @@ function ligarEventos() {
     $('giro-valor').textContent = `${atual.giro}°`;
     salvar();
     cena.posicionar();
+    mostrarMedidas();
   });
 
   const atualizarTabuleiro = () => {

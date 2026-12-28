@@ -140,6 +140,24 @@ function centralizar(geometria) {
   return geometria.translate(-(min.x + max.x) / 2, -min.y, -(min.z + max.z) / 2);
 }
 
+function centralizarPeloCorpo(geometria) {
+  const posicoes = geometria.getAttribute('position');
+  const face = new THREE.Triangle();
+  const meio = new THREE.Vector3();
+  let [x, z, total] = [0, 0, 0];
+  for (let i = 0; i < posicoes.count; i += 3) {
+    face.setFromAttributeAndIndices(posicoes, i, i + 1, i + 2);
+    const area = face.getArea();
+    face.getMidpoint(meio);
+    x += meio.x * area;
+    z += meio.z * area;
+    total += area;
+  }
+  if (!total) return centralizar(geometria);
+  geometria.computeBoundingBox();
+  return geometria.translate(-x / total, -geometria.boundingBox.min.y, -z / total);
+}
+
 function alturaDe(geometria) {
   geometria.computeBoundingBox();
   return geometria.boundingBox.max.y - geometria.boundingBox.min.y;
@@ -251,7 +269,7 @@ function malhaImportada(partes, ocultas, altura, rotacao) {
   const angulos = [rotacao.x, rotacao.y, rotacao.z].map(THREE.MathUtils.degToRad);
   geometria.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...angulos)));
   const escala = altura / (alturaDe(geometria) || 1);
-  return centralizar(orientar(geometria.scale(escala, escala, escala)));
+  return centralizarPeloCorpo(orientar(geometria.scale(escala, escala, escala)));
 }
 
 function baseRedonda(diametro, altura) {
@@ -266,6 +284,19 @@ function modeloPadrao(peca) {
   return geometria.scale(raio, peca.altura / alturaDe(geometria), raio);
 }
 
+function contornoDe(geometria) {
+  const direcoes = 120;
+  const p = geometria.getAttribute('position').array;
+  const pontos = [];
+  for (let i = 0; i < p.length; i += 3) {
+    const [x, z] = [p[i], p[i + 2]];
+    const direcao = Math.floor(((Math.atan2(z, x) + Math.PI) / (2 * Math.PI)) * direcoes) % direcoes;
+    const distancia = x * x + z * z;
+    if (!pontos[direcao] || distancia > pontos[direcao].distancia) pontos[direcao] = { x, z, distancia };
+  }
+  return pontos.filter(Boolean);
+}
+
 function finalizar(geometria, sobraDaBase) {
   geometria.computeBoundingBox();
   const tamanho = geometria.boundingBox.getSize(new THREE.Vector3());
@@ -276,7 +307,7 @@ function finalizar(geometria, sobraDaBase) {
   pronta.computeBoundingSphere();
   return {
     geometria: pronta,
-    medidas: { x: tamanho.x, y: tamanho.y, z: tamanho.z, volume: volumeDe(pronta), sobraDaBase },
+    medidas: { x: tamanho.x, y: tamanho.y, z: tamanho.z, volume: volumeDe(pronta), sobraDaBase, contorno: contornoDe(pronta) },
   };
 }
 
