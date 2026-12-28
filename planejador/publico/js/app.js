@@ -1,0 +1,414 @@
+import { criarCena } from './cena.js';
+import { extensaoDe } from './geometria.js';
+
+const $ = (id) => document.getElementById(id);
+const tipos = {
+  rei: { nome: 'Rei', simbolo: '♚' },
+  dama: { nome: 'Dama', simbolo: '♛' },
+  bispo: { nome: 'Bispo', simbolo: '♝' },
+  cavalo: { nome: 'Cavalo', simbolo: '♞' },
+  torre: { nome: 'Torre', simbolo: '♜' },
+  peao: { nome: 'Peão', simbolo: '♟' },
+};
+const plurais = { bispo: 'o outro bispo', cavalo: 'o outro cavalo', torre: 'a outra torre', peao: 'os outros peões' };
+const coresEtapa = { ideia: '#b9c2c4', modelando: '#e0a100', pronta: '#2b8a3e', impressa: '#1c64b0' };
+const nomesEtapa = { ideia: 'Ideia', modelando: 'Fazendo', pronta: 'Pronta', impressa: 'Impressa' };
+const camposCopiados = ['arquivo', 'modoSvg', 'altura', 'base', 'usarBase', 'alturaBase', 'espessura', 'rotacao', 'giro'];
+const formatosAceitos = ['svg', 'stl', 'glb', 'obj', '3mf'];
+
+let projeto;
+let modelos = new Map();
+let atual;
+let esperaSalvar;
+let esperaAviso;
+
+const cena = criarCena($('cena'), {
+  aoSelecionar: selecionar,
+  aoAbrir: () => mudarVisao('peca'),
+});
+
+const tituloDe = ({ tipo, numero }) => tipos[tipo].nome + (plurais[tipo] ? ` ${numero}` : '');
+const versaoDe = (arquivo) => modelos.get(arquivo) ?? 0;
+
+async function api(rota, opcoes) {
+  const resposta = await fetch(`/api/${rota}`, opcoes);
+  const dados = await resposta.json();
+  if (!resposta.ok) throw new Error(dados.erro);
+  return dados;
+}
+
+function avisar(texto) {
+  $('aviso-geral').textContent = texto;
+  $('aviso-geral').hidden = false;
+  clearTimeout(esperaAviso);
+  esperaAviso = setTimeout(() => { $('aviso-geral').hidden = true; }, 5000);
+}
+
+async function salvarAgora() {
+  clearTimeout(esperaSalvar);
+  esperaSalvar = null;
+  try {
+    await api('projeto', { method: 'PUT', body: JSON.stringify(projeto), keepalive: true });
+    if (!esperaSalvar) $('salvo').textContent = 'Salvo';
+  } catch {
+    $('salvo').textContent = 'Não salvou. O servidor está aberto?';
+  }
+}
+
+function salvar() {
+  $('salvo').textContent = 'Salvando';
+  clearTimeout(esperaSalvar);
+  esperaSalvar = setTimeout(salvarAgora, 400);
+}
+
+function marcar(grupo, valor) {
+  for (const botao of $(grupo).children) botao.setAttribute('aria-pressed', botao.dataset.valor === String(valor));
+}
+
+function preencher(id, valor) {
+  if (document.activeElement !== $(id)) $(id).value = valor;
+}
+
+function criar(marca, classe, texto) {
+  const elemento = document.createElement(marca);
+  elemento.className = classe;
+  if (texto) elemento.textContent = texto;
+  return elemento;
+}
+
+function mostrarLista() {
+  const time = projeto.times[atual.time - 1];
+  $('abas-times').replaceChildren(...projeto.times.map(({ id, nome }) => {
+    const botao = criar('button', 'min-w-0 truncate', nome || `Time ${id}`);
+    botao.dataset.valor = id;
+    botao.setAttribute('aria-pressed', id === atual.time);
+    return botao;
+  }));
+  preencher('time-nome', time.nome);
+  $('time-cor').value = time.cor;
+
+  $('lista').replaceChildren(...projeto.pecas.filter((peca) => peca.time === atual.time).map((peca) => {
+    const item = criar('li', '');
+    const botao = criar('button', 'flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-papel aria-[current=true]:bg-linha/60');
+    botao.dataset.id = peca.id;
+    botao.setAttribute('aria-current', peca === atual);
+    const textos = criar('span', 'min-w-0 flex-1');
+    textos.append(
+      criar('span', 'block truncate text-sm font-medium', peca.nome || tituloDe(peca)),
+      criar('span', 'block truncate text-xs text-apoio', [peca.nome && tituloDe(peca), peca.arquivo || 'sem modelo'].filter(Boolean).join(', ')),
+    );
+    const etapa = criar('span', 'size-2.5 shrink-0 rounded-full');
+    etapa.style.background = coresEtapa[peca.etapa];
+    etapa.title = nomesEtapa[peca.etapa];
+    botao.append(criar('span', 'w-6 text-center text-xl leading-none', tipos[peca.tipo].simbolo + '\uFE0E'), textos, etapa);
+    item.append(botao);
+    return item;
+  }));
+
+  const comModelo = projeto.pecas.filter((peca) => peca.arquivo).length;
+  const prontas = projeto.pecas.filter((peca) => ['pronta', 'impressa'].includes(peca.etapa)).length;
+  $('progresso').textContent = `${comModelo} de 32 com modelo, ${prontas} prontas`;
+}
+
+function mostrarArquivos() {
+  const nomes = [...modelos.keys()].sort((a, b) => a.localeCompare(b));
+  if (atual.arquivo && !modelos.has(atual.arquivo)) nomes.unshift(atual.arquivo);
+  $('arquivo').replaceChildren(new Option('Modelo provisório', ''), ...nomes.map((nome) => new Option(nome, nome)));
+  $('arquivo').value = atual.arquivo ?? '';
+}
+
+function mostrarPainel() {
+  const time = projeto.times[atual.time - 1];
+  $('peca-titulo').textContent = tituloDe(atual);
+  $('peca-local').textContent = `${time.nome || `Time ${time.id}`}, casa ${atual.casa}`;
+  for (const campo of ['nome', 'ideia', 'altura', 'base', 'alturaBase', 'espessura', 'giro']) preencher(campo, atual[campo]);
+  $('giro-valor').textContent = `${atual.giro}°`;
+  $('usarBase').checked = atual.usarBase;
+  marcar('etapa', atual.etapa);
+  marcar('modoSvg', atual.modoSvg);
+  mostrarArquivos();
+
+  const ehSvg = Boolean(atual.arquivo) && extensaoDe(atual.arquivo) === 'svg';
+  const temBase = !atual.arquivo || atual.usarBase;
+  $('bloco-svg').hidden = !ehSvg;
+  $('bloco-rotacao').hidden = !atual.arquivo || ehSvg;
+  $('bloco-usar-base').hidden = !atual.arquivo;
+  document.querySelector('[data-bloco=base]').hidden = !temBase;
+  document.querySelector('[data-bloco=alturaBase]').hidden = !atual.arquivo || !atual.usarBase;
+  document.querySelector('[data-bloco=espessura]').hidden = !ehSvg || atual.modoSvg !== 'placa';
+  $('copiar').hidden = !plurais[atual.tipo];
+  $('copiar').textContent = `Usar este modelo para ${plurais[atual.tipo]}`;
+  mostrarMedidas();
+}
+
+function mostrarMedidas() {
+  const { medidas, erro } = cena.info(atual.id) ?? {};
+  $('erro-arquivo').hidden = !erro;
+  $('erro-arquivo').textContent = erro ?? '';
+  $('baixar').disabled = !medidas || Boolean(erro);
+  if (!medidas) return;
+
+  const mm = (valor) => valor.toFixed(0);
+  $('medida-final').textContent = `${mm(medidas.x)} × ${mm(medidas.z)} × ${mm(medidas.y)} mm de altura`;
+
+  const { casa } = projeto.tabuleiro;
+  const largura = Math.max(medidas.x, medidas.z);
+  const alertas = [];
+  if (largura > casa) alertas.push(`Passa da casa de ${casa} mm e vai bater na peça do lado.`);
+  else if (largura > casa * 0.85) alertas.push(`Fica apertada na casa de ${casa} mm.`);
+  if (atual.arquivo && atual.usarBase && medidas.sobraDaBase > atual.base * 0.6) alertas.push('Bem mais larga que a base, pode tombar.');
+  if (medidas.y > largura * 3.5) alertas.push('Alta e fina, pode tombar ou quebrar.');
+  $('alertas').replaceChildren(...alertas.map((texto) => criar('li', '', texto)));
+}
+
+async function redesenharPeca(peca) {
+  await cena.atualizarPeca(peca, versaoDe(peca.arquivo));
+  if (peca === atual) mostrarMedidas();
+}
+
+function selecionar(id) {
+  document.activeElement?.blur();
+  atual = projeto.pecas.find((peca) => peca.id === id);
+  cena.selecionar(id);
+  mostrarLista();
+  mostrarPainel();
+  document.querySelector(`#lista [data-id="${id}"]`)?.scrollIntoView({ block: 'nearest' });
+}
+
+function mudarVisao(visao) {
+  marcar('visao', visao);
+  cena.isolar(visao === 'peca');
+}
+
+async function atualizarModelos() {
+  const lista = await api('modelos');
+  const novos = new Map(lista.map(({ nome, versao }) => [nome, versao]));
+  const mudou = (nome) => novos.get(nome) !== modelos.get(nome);
+  const alterados = new Set([...novos.keys(), ...modelos.keys()].filter(mudou));
+  modelos = novos;
+  if (!alterados.size || !atual) return;
+  if (document.activeElement !== $('arquivo')) mostrarArquivos();
+  projeto.pecas.filter((peca) => alterados.has(peca.arquivo)).forEach(redesenharPeca);
+}
+
+function usarArquivo(peca, arquivo) {
+  peca.arquivo = arquivo;
+  if (arquivo && peca.etapa === 'ideia') peca.etapa = 'modelando';
+  salvar();
+  mostrarLista();
+  if (peca === atual) mostrarPainel();
+  return redesenharPeca(peca);
+}
+
+async function enviarArquivo(arquivo) {
+  if (!arquivo) return;
+  if (!formatosAceitos.includes(extensaoDe(arquivo.name))) {
+    avisar('Esse formato não serve. Use SVG, STL, GLB, OBJ ou 3MF.');
+    return;
+  }
+  const peca = atual;
+  const substituir = peca.arquivo?.toLowerCase() === arquivo.name.toLowerCase() ? 1 : 0;
+  try {
+    const { nome } = await api(`modelos?nome=${encodeURIComponent(arquivo.name)}&substituir=${substituir}`, { method: 'POST', body: arquivo });
+    await atualizarModelos();
+    await usarArquivo(peca, nome);
+  } catch (erro) {
+    avisar(`Não consegui enviar: ${erro.message}`);
+  }
+}
+
+function nomeStl(peca) {
+  const time = projeto.times[peca.time - 1].nome || `time${peca.time}`;
+  return [time, tituloDe(peca), peca.nome].filter(Boolean).join('_') + '.stl';
+}
+
+async function exportarProntas() {
+  const prontas = projeto.pecas.filter((peca) => peca.etapa === 'pronta');
+  if (!prontas.length) {
+    avisar('Nenhuma peça está marcada como Pronta ainda.');
+    return;
+  }
+  $('exportar-todas').disabled = true;
+  const falhas = [];
+  for (const peca of prontas) {
+    try {
+      const nome = `${peca.id}_${nomeStl(peca)}`;
+      await api(`impressao?nome=${encodeURIComponent(nome)}`, { method: 'POST', body: cena.gerarStl(peca.id) });
+    } catch {
+      falhas.push(tituloDe(peca));
+    }
+  }
+  $('exportar-todas').disabled = false;
+  const feitas = prontas.length - falhas.length;
+  avisar(`${feitas} STL na pasta impressao.${falhas.length ? ` Falhou: ${falhas.join(', ')}.` : ''}`);
+}
+
+function baixarStl() {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(cena.gerarStl(atual.id));
+  link.download = nomeStl(atual);
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+}
+
+function copiarParaIguais() {
+  const iguais = projeto.pecas.filter((peca) => peca !== atual && peca.time === atual.time && peca.tipo === atual.tipo);
+  const perdidos = iguais.filter((peca) => peca.arquivo && peca.arquivo !== atual.arquivo);
+  if (perdidos.length && !confirm(`${perdidos.map(tituloDe).join(', ')} já tem outro modelo. Trocar pelo da ${tituloDe(atual)}?`)) return;
+  for (const peca of iguais) {
+    for (const campo of camposCopiados) peca[campo] = structuredClone(atual[campo]);
+    if (peca.arquivo && peca.etapa === 'ideia') peca.etapa = 'modelando';
+    redesenharPeca(peca);
+  }
+  salvar();
+  mostrarLista();
+}
+
+function ligarNumero(id, destino, campo, depois) {
+  $(id).addEventListener('input', (evento) => {
+    const valor = evento.target.valueAsNumber;
+    if (!evento.target.checkValidity() || Number.isNaN(valor)) return;
+    destino()[campo] = valor;
+    salvar();
+    depois();
+  });
+  $(id).addEventListener('change', (evento) => { evento.target.value = destino()[campo]; });
+}
+
+function ligarEventos() {
+  $('abas-times').addEventListener('click', ({ target }) => {
+    const time = Number(target.closest('button')?.dataset.valor);
+    if (time && time !== atual.time) selecionar(atual.id.replace(/^time\d/, `time${time}`));
+  });
+  $('lista').addEventListener('click', ({ target }) => {
+    const id = target.closest('button')?.dataset.id;
+    if (id) selecionar(id);
+  });
+  $('time-nome').addEventListener('input', ({ target }) => {
+    projeto.times[atual.time - 1].nome = target.value;
+    salvar();
+    mostrarLista();
+    mostrarPainel();
+  });
+  $('time-cor').addEventListener('input', ({ target }) => {
+    projeto.times[atual.time - 1].cor = target.value;
+    salvar();
+    cena.pintar();
+  });
+
+  $('nome').addEventListener('input', ({ target }) => {
+    atual.nome = target.value.trim();
+    salvar();
+    mostrarLista();
+    cena.posicionar();
+  });
+  $('ideia').addEventListener('input', ({ target }) => {
+    atual.ideia = target.value;
+    salvar();
+  });
+  $('etapa').addEventListener('click', ({ target }) => {
+    if (!target.dataset.valor) return;
+    atual.etapa = target.dataset.valor;
+    salvar();
+    mostrarLista();
+    marcar('etapa', atual.etapa);
+  });
+
+  $('arquivo').addEventListener('change', ({ target }) => usarArquivo(atual, target.value || null));
+  $('enviar').addEventListener('click', () => $('arquivo-local').click());
+  $('arquivo-local').addEventListener('change', ({ target }) => {
+    enviarArquivo(target.files[0]);
+    target.value = '';
+  });
+  $('modoSvg').addEventListener('click', ({ target }) => {
+    if (!target.dataset.valor) return;
+    atual.modoSvg = target.dataset.valor;
+    salvar();
+    mostrarPainel();
+    redesenharPeca(atual);
+  });
+  $('bloco-rotacao').addEventListener('click', ({ target }) => {
+    const eixo = target.dataset.virar;
+    if (!eixo) return;
+    atual.rotacao[eixo] = (atual.rotacao[eixo] + 90) % 360;
+    salvar();
+    redesenharPeca(atual);
+  });
+
+  for (const campo of ['altura', 'base', 'alturaBase', 'espessura']) {
+    ligarNumero(campo, () => atual, campo, () => redesenharPeca(atual));
+  }
+  $('usarBase').addEventListener('change', ({ target }) => {
+    atual.usarBase = target.checked;
+    salvar();
+    mostrarPainel();
+    redesenharPeca(atual);
+  });
+  $('giro').addEventListener('input', ({ target }) => {
+    atual.giro = target.valueAsNumber;
+    $('giro-valor').textContent = `${atual.giro}°`;
+    salvar();
+    cena.posicionar();
+  });
+
+  const atualizarTabuleiro = () => {
+    $('tab-total').textContent = `Área de jogo: ${projeto.tabuleiro.casa * 8} × ${projeto.tabuleiro.casa * 8} mm`;
+    cena.atualizarTabuleiro();
+    mostrarMedidas();
+  };
+  ligarNumero('tab-casa', () => projeto.tabuleiro, 'casa', atualizarTabuleiro);
+  for (const [id, campo] of [['tab-clara', 'corClara'], ['tab-escura', 'corEscura']]) {
+    $(id).addEventListener('input', ({ target }) => {
+      projeto.tabuleiro[campo] = target.value;
+      salvar();
+      atualizarTabuleiro();
+    });
+  }
+
+  $('visao').addEventListener('click', ({ target }) => target.dataset.valor && mudarVisao(target.dataset.valor));
+  $('recentrar').addEventListener('click', cena.enquadrar);
+  $('nomes').addEventListener('change', ({ target }) => cena.nomes(target.checked));
+  $('baixar').addEventListener('click', baixarStl);
+  $('copiar').addEventListener('click', copiarParaIguais);
+  $('exportar-todas').addEventListener('click', exportarProntas);
+
+  let arrastos = 0;
+  const mostrarSoltar = (visivel) => {
+    $('soltar').hidden = !visivel;
+    $('soltar').textContent = `Solte para usar em ${tituloDe(atual)}`;
+  };
+  addEventListener('dragenter', () => mostrarSoltar(++arrastos > 0));
+  addEventListener('dragleave', () => mostrarSoltar(--arrastos > 0));
+  addEventListener('dragover', (evento) => evento.preventDefault());
+  addEventListener('drop', (evento) => {
+    evento.preventDefault();
+    arrastos = 0;
+    mostrarSoltar(false);
+    const { clientX: x, clientY: y } = evento;
+    const area = $('cena').getBoundingClientRect();
+    const naCena = x > area.left && x < area.right && y > area.top && y < area.bottom;
+    const id = naCena && cena.pecaNoPonto(evento);
+    if (id && id !== atual.id) selecionar(id);
+    enviarArquivo(evento.dataTransfer.files[0]);
+  });
+  addEventListener('pagehide', () => esperaSalvar && salvarAgora());
+}
+
+async function iniciar() {
+  projeto = await api('projeto');
+  await atualizarModelos();
+  const { casa, corClara, corEscura } = projeto.tabuleiro;
+  $('tab-casa').value = casa;
+  $('tab-clara').value = corClara;
+  $('tab-escura').value = corEscura;
+  $('tab-total').textContent = `Área de jogo: ${casa * 8} × ${casa * 8} mm`;
+
+  const montagem = cena.abrir(projeto, versaoDe);
+  ligarEventos();
+  selecionar(projeto.pecas[0].id);
+  await montagem;
+  mostrarMedidas();
+  setInterval(() => atualizarModelos().catch(() => {}), 2000);
+}
+
+iniciar().catch((erro) => avisar(`Não abriu: ${erro.message}`));
