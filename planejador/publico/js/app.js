@@ -13,7 +13,7 @@ const tipos = {
 const plurais = { bispo: 'o outro bispo', cavalo: 'o outro cavalo', torre: 'a outra torre', peao: 'os outros peões' };
 const coresEtapa = { ideia: '#b9c2c4', modelando: '#e0a100', pronta: '#2b8a3e', impressa: '#1c64b0' };
 const nomesEtapa = { ideia: 'Ideia', modelando: 'Fazendo', pronta: 'Pronta', impressa: 'Impressa' };
-const camposCopiados = ['arquivo', 'modoSvg', 'altura', 'base', 'usarBase', 'alturaBase', 'espessura', 'rotacao', 'giro'];
+const camposCopiados = ['arquivo', 'modoSvg', 'altura', 'base', 'usarBase', 'alturaBase', 'espessura', 'rotacao', 'giro', 'partesOcultas'];
 const formatosAceitos = ['svg', 'stl', 'glb', 'obj', '3mf'];
 
 let projeto;
@@ -141,7 +141,23 @@ function mostrarPainel() {
   mostrarMedidas();
 }
 
+function mostrarPartes() {
+  const partes = (atual.arquivo && cena.info(atual.id)?.partes) || [];
+  $('bloco-partes').hidden = partes.length < 2;
+  $('partes').replaceChildren(...partes.map(({ nome, visivel }) => {
+    const rotulo = criar('label', 'flex items-center gap-2 text-sm');
+    const marca = criar('input', 'accent-laranja');
+    marca.type = 'checkbox';
+    marca.checked = visivel;
+    marca.dataset.parte = nome;
+    rotulo.append(marca, criar('span', 'truncate', nome));
+    return rotulo;
+  }));
+}
+
 function mostrarMedidas() {
+  mostrarPartes();
+
   const { medidas, erro } = cena.info(atual.id) ?? {};
   $('erro-arquivo').hidden = !erro;
   $('erro-arquivo').textContent = erro ?? '';
@@ -192,6 +208,7 @@ async function atualizarModelos() {
 }
 
 function usarArquivo(peca, arquivo) {
+  if (peca.arquivo !== arquivo) delete peca.partesOcultas;
   peca.arquivo = arquivo;
   if (arquivo && peca.etapa === 'ideia') peca.etapa = 'modelando';
   salvar();
@@ -256,7 +273,10 @@ function copiarParaIguais() {
   const perdidos = iguais.filter((peca) => peca.arquivo && peca.arquivo !== atual.arquivo);
   if (perdidos.length && !confirm(`${perdidos.map(tituloDe).join(', ')} já tem outro modelo. Trocar pelo da ${tituloDe(atual)}?`)) return;
   for (const peca of iguais) {
-    for (const campo of camposCopiados) peca[campo] = structuredClone(atual[campo]);
+    for (const campo of camposCopiados) {
+      if (atual[campo] === undefined) delete peca[campo];
+      else peca[campo] = structuredClone(atual[campo]);
+    }
     if (peca.arquivo && peca.etapa === 'ideia') peca.etapa = 'modelando';
     redesenharPeca(peca);
   }
@@ -325,6 +345,17 @@ function ligarEventos() {
     atual.modoSvg = target.dataset.valor;
     salvar();
     mostrarPainel();
+    redesenharPeca(atual);
+  });
+  $('partes').addEventListener('change', ({ target }) => {
+    const marcas = [...$('partes').querySelectorAll('input')];
+    if (!marcas.some((marca) => marca.checked)) {
+      target.checked = true;
+      avisar('Deixe pelo menos uma parte ligada.');
+      return;
+    }
+    atual.partesOcultas = marcas.filter((marca) => !marca.checked).map((marca) => marca.dataset.parte);
+    salvar();
     redesenharPeca(atual);
   });
   $('bloco-rotacao').addEventListener('click', ({ target }) => {

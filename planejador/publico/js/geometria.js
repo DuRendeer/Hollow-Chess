@@ -10,6 +10,8 @@ const encaixe = 1;
 const limiteSuavizar = 450000;
 const fontes = new Map();
 
+const nomesDeChao = /floor|ground|platform|pedestal|plinth|backdrop/i;
+
 export const extensaoDe = (nome) => nome.split('.').pop().toLowerCase();
 
 function soPosicoes(geometria, matriz) {
@@ -158,25 +160,35 @@ function lerSvg(texto) {
   return { formas, limites };
 }
 
-function juntarObjeto(objeto) {
-  const partes = [];
+function nomeDaParte(malha) {
+  let item = malha;
+  while (item && (!item.name || /^(object|mesh)_?\d*$/i.test(item.name))) item = item.parent;
+  return (item?.name || 'Parte').replace(/_\d+$/, '').replaceAll('_', ' ');
+}
+
+function separarPartes(objeto, matriz) {
+  const partes = new Map();
   objeto.updateMatrixWorld(true);
   objeto.traverse((filho) => {
-    if (filho.isMesh) partes.push(soPosicoes(filho.geometry, filho.matrixWorld));
+    if (!filho.isMesh) return;
+    const nome = nomeDaParte(filho);
+    const geometria = soPosicoes(filho.geometry, filho.matrixWorld);
+    if (matriz) geometria.applyMatrix4(matriz);
+    partes.set(nome, [...(partes.get(nome) ?? []), geometria]);
   });
-  if (!partes.length) throw new Error('Esse arquivo não tem nenhuma malha 3D.');
-  return partes.length > 1 ? mergeGeometries(partes) : partes[0];
+  if (!partes.size) throw new Error('Esse arquivo não tem nenhuma malha 3D.');
+  return [...partes].map(([nome, geometrias]) => ({ nome, geometria: mergeGeometries(geometrias) }));
 }
 
 async function lerModelo(extensao, resposta) {
   if (extensao === 'svg') return lerSvg(await resposta.text());
-  if (extensao === 'obj') return juntarObjeto(new OBJLoader().parse(await resposta.text()));
+  if (extensao === 'obj') return separarPartes(new OBJLoader().parse(await resposta.text()));
 
   const dados = await resposta.arrayBuffer();
   const deitado = new THREE.Matrix4().makeRotationX(-Math.PI / 2);
-  if (extensao === 'stl') return soPosicoes(new STLLoader().parse(dados), deitado);
-  if (extensao === '3mf') return juntarObjeto(new ThreeMFLoader().parse(dados)).applyMatrix4(deitado);
-  return juntarObjeto((await new GLTFLoader().parseAsync(dados, '')).scene);
+  if (extensao === 'stl') return [{ nome: 'Modelo', geometria: soPosicoes(new STLLoader().parse(dados), deitado) }];
+  if (extensao === '3mf') return separarPartes(new ThreeMFLoader().parse(dados), deitado);
+  return separarPartes((await new GLTFLoader().parseAsync(dados, '')).scene);
 }
 
 function carregarFonte(arquivo, versao) {
@@ -226,8 +238,16 @@ function torneadoDoSvg({ formas, limites }, altura) {
   return torno([[0, 0], ...perfil, [0, altura]], 96);
 }
 
-function malhaImportada(fonte, altura, rotacao) {
-  const geometria = fonte.clone();
+function partesOcultasDe(peca, partes) {
+  if (peca.partesOcultas) return peca.partesOcultas;
+  const chao = partes.map(({ nome }) => nome).filter((nome) => nomesDeChao.test(nome));
+  return chao.length < partes.length ? chao : [];
+}
+
+function malhaImportada(partes, ocultas, altura, rotacao) {
+  const visiveis = partes.filter(({ nome }) => !ocultas.includes(nome));
+  if (!visiveis.length) throw new Error('Todas as partes estão desligadas. Ligue pelo menos uma.');
+  const geometria = mergeGeometries(visiveis.map((parte) => parte.geometria));
   const angulos = [rotacao.x, rotacao.y, rotacao.z].map(THREE.MathUtils.degToRad);
   geometria.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...angulos)));
   const escala = altura / (alturaDe(geometria) || 1);
@@ -268,15 +288,19 @@ export async function montarGeometria(peca, versao) {
   const alturaModelo = Math.max(peca.altura - alturaBase + (peca.usarBase ? encaixe : 0), 1);
 
   let modelo;
-  if (extensaoDe(peca.arquivo) !== 'svg') modelo = malhaImportada(fonte, alturaModelo, peca.rotacao);
-  else if (peca.modoSvg === 'torneado') modelo = torneadoDoSvg(fonte, alturaModelo);
+  let partes = [];
+  if (extensaoDe(peca.arquivo) !== 'svg') {
+    const ocultas = partesOcultasDe(peca, fonte);
+    partes = fonte.map(({ nome }) => ({ nome, visivel: !ocultas.includes(nome) }));
+    modelo = malhaImportada(fonte, ocultas, alturaModelo, peca.rotacao);
+  } else if (peca.modoSvg === 'torneado') modelo = torneadoDoSvg(fonte, alturaModelo);
   else modelo = placaDoSvg(fonte, alturaModelo, peca.espessura);
 
-  if (!peca.usarBase) return finalizar(modelo, 0);
+  if (!peca.usarBase) return { ...finalizar(modelo, 0), partes };
 
   modelo.computeBoundingBox();
   const { max, min } = modelo.boundingBox;
   const larguraModelo = Math.max(max.x - min.x, max.z - min.z);
   modelo.translate(0, alturaBase - encaixe, 0);
-  return finalizar(mergeGeometries([baseRedonda(peca.base, alturaBase), modelo]), larguraModelo - peca.base);
+  return { ...finalizar(mergeGeometries([baseRedonda(peca.base, alturaBase), modelo]), larguraModelo - peca.base), partes };
 }

@@ -531,8 +531,8 @@
       "casa": "g8",
       "nome": "Hornet",
       "ideia": "",
-      "etapa": "ideia",
-      "arquivo": null,
+      "etapa": "modelando",
+      "arquivo": "hollow_knight_160_-_hornet.glb",
       "modoSvg": "placa",
       "altura": 62,
       "base": 33,
@@ -544,7 +544,10 @@
         "y": 0,
         "z": 0
       },
-      "giro": 0
+      "giro": 0,
+      "partesOcultas": [
+        "Floor"
+      ]
     },
     {
       "id": "time2-torre2",
@@ -753,5 +756,6 @@
       },
       "giro": 0
     }
-  ]
+  ],
+  "editadoEm": 1798470797950
 }

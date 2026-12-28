@@ -249,6 +249,7 @@ export function criarCena(area, { aoSelecionar, aoAbrir }) {
     item.malha.geometry.dispose();
     item.malha.geometry = resultado.geometria;
     item.medidas = resultado.medidas;
+    if (!erro) item.partes = resultado.partes ?? [];
     item.erro = erro;
     pintar();
     posicionar();
