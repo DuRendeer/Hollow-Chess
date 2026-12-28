@@ -1,11 +1,14 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { STLExporter } from 'three/addons/exporters/STLExporter.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { montarGeometria } from './geometria.js';
+import { montarMoldura, pino, posicaoDoEnfeite } from './moldura.js';
 
 const corFundo = '#dfe3e4';
 const corDestaque = '#e8590c';
-const espessuraTabuleiro = 12;
+const espessuraPadrao = 12;
+const camadas = ['corpo', 'letras', 'infeccao', 'vazio'];
 
 function texturaTexto(texto, { cor, fundo, tamanho = 64 }) {
   const tela = document.createElement('canvas');
@@ -63,13 +66,14 @@ export function criarCena(area, { aoSelecionar, aoAbrir }) {
   cena.add(chao);
 
   const grupoTabuleiro = new THREE.Group();
+  const grupoMoldura = new THREE.Group();
   const grupoPecas = new THREE.Group();
   const grade = new THREE.GridHelper(200, 20, '#8b9698', '#bcc4c6');
   const destaque = new THREE.Mesh(
     new THREE.RingGeometry(0.9, 1, 64).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({ color: corDestaque }),
   );
-  cena.add(grupoTabuleiro, grupoPecas, grade, destaque);
+  cena.add(grupoTabuleiro, grupoMoldura, grupoPecas, grade, destaque);
 
   const itens = new Map();
   let projeto = null;
@@ -79,6 +83,49 @@ export function criarCena(area, { aoSelecionar, aoAbrir }) {
   let desenhar = true;
 
   const redesenhar = () => { desenhar = true; };
+
+  const corDe = (peca) => (projeto.times[peca.time - 1] ?? projeto.moldura.enfeites).cor;
+  const espessura = () => (projeto.moldura.ligada ? projeto.moldura.espessura : espessuraPadrao);
+  const ladoTotal = () => {
+    const { casa } = projeto.tabuleiro;
+    return casa * 8 + (projeto.moldura.ligada ? projeto.moldura.largura * 2 : casa * 0.8);
+  };
+
+  const materiais = {
+    corpo: new THREE.MeshStandardMaterial({ roughness: 0.8 }),
+    letras: new THREE.MeshStandardMaterial({ roughness: 0.7 }),
+    infeccao: new THREE.MeshStandardMaterial({ roughness: 0.28, emissiveIntensity: 0.3 }),
+    vazio: new THREE.MeshStandardMaterial({ roughness: 0.35 }),
+  };
+
+  function pintarMoldura() {
+    const { cor, corInfeccao, corVazio } = projeto.moldura;
+    materiais.corpo.color.set(cor);
+    materiais.letras.color.set(cor).lerp(new THREE.Color('#ffffff'), 0.65);
+    materiais.infeccao.color.set(corInfeccao);
+    materiais.infeccao.emissive.set(corInfeccao);
+    materiais.vazio.color.set(corVazio);
+  }
+
+  function desenharMoldura() {
+    grupoMoldura.children.forEach(({ geometry }) => geometry.dispose());
+    grupoMoldura.clear();
+    if (!projeto.moldura.ligada) return;
+    pintarMoldura();
+    for (const parte of montarMoldura(projeto)) {
+      for (const camada of camadas) {
+        if (!parte[camada]) continue;
+        const malha = new THREE.Mesh(parte[camada], materiais[camada]);
+        malha.castShadow = true;
+        malha.receiveShadow = true;
+        grupoMoldura.add(malha);
+      }
+    }
+  }
+
+  function posicaoDe(peca) {
+    return peca.time === 3 ? posicaoDoEnfeite(peca, projeto) : posicaoDaCasa(peca.casa);
+  }
 
   function posicaoDaCasa(casa) {
     const tamanho = projeto.tabuleiro.casa;
@@ -99,11 +146,13 @@ export function criarCena(area, { aoSelecionar, aoAbrir }) {
   function montarTabuleiro() {
     limparTabuleiro();
     const { casa, corClara, corEscura } = projeto.tabuleiro;
-    const borda = casa * 0.4;
+    const { ligada } = projeto.moldura;
+    const borda = ligada ? 0 : casa * 0.4;
     const lado = casa * 8 + borda * 2;
+    const altura = espessura();
 
     const moldura = new THREE.Mesh(
-      new THREE.BoxGeometry(lado, espessuraTabuleiro, lado).translate(0, -espessuraTabuleiro / 2 - 0.6, 0),
+      new THREE.BoxGeometry(lado, altura - 0.6, lado).translate(0, -altura / 2 - 0.3, 0),
       new THREE.MeshStandardMaterial({ color: new THREE.Color(corEscura).multiplyScalar(0.45), roughness: 0.7 }),
     );
     moldura.receiveShadow = true;
@@ -125,6 +174,8 @@ export function criarCena(area, { aoSelecionar, aoAbrir }) {
     }
     casas.receiveShadow = true;
     grupoTabuleiro.add(casas);
+    desenharMoldura();
+    if (ligada) return;
 
     for (let i = 0; i < 8; i++) {
       const textos = [
@@ -171,28 +222,30 @@ export function criarCena(area, { aoSelecionar, aoAbrir }) {
     for (const [id, item] of itens) {
       const { peca, grupo, malha } = item;
       const sozinha = isolada && id === selecionada;
-      grupo.visible = !isolada || sozinha;
-      grupo.position.copy(sozinha ? new THREE.Vector3() : posicaoDaCasa(peca.casa));
+      const noLugar = peca.time !== 3 || (projeto.moldura.ligada && peca.ligado);
+      grupo.visible = isolada ? sozinha : noLugar;
+      grupo.position.copy(sozinha ? new THREE.Vector3() : posicaoDe(peca));
       const frente = peca.time === 1 && !sozinha ? 180 : 0;
       malha.rotation.y = THREE.MathUtils.degToRad(frente + (sozinha ? 0 : peca.giro));
       atualizarPlaca(item);
     }
     grupoTabuleiro.visible = !isolada;
+    grupoMoldura.visible = !isolada;
     grade.visible = isolada;
-    chao.position.y = isolada ? -0.3 : -espessuraTabuleiro - 0.7;
+    chao.position.y = isolada ? -0.3 : -espessura() - 0.1;
 
     const item = itens.get(selecionada);
-    destaque.visible = Boolean(item) && !isolada;
+    destaque.visible = Boolean(item?.grupo.visible) && !isolada;
     if (item) {
-      const raio = projeto.tabuleiro.casa * 0.47;
+      const raio = item.peca.time === 3 ? item.peca.base / 2 + 3 : projeto.tabuleiro.casa * 0.47;
       destaque.scale.set(raio, 1, raio);
-      destaque.position.copy(posicaoDaCasa(item.peca.casa)).setY(0.3);
+      destaque.position.copy(posicaoDe(item.peca)).setY(0.3);
     }
     redesenhar();
   }
 
   function ajustarSol() {
-    const alcance = isolada ? 130 : projeto.tabuleiro.casa * 6.2;
+    const alcance = isolada ? 130 : ladoTotal() * 0.705;
     sol.position.set(alcance * 0.9, alcance * 1.8, alcance * 1.6);
     Object.assign(sol.shadow.camera, { left: -alcance, right: alcance, top: alcance, bottom: -alcance, near: 1, far: alcance * 5 });
     sol.shadow.camera.updateProjectionMatrix();
@@ -208,7 +261,7 @@ export function criarCena(area, { aoSelecionar, aoAbrir }) {
       controles.target.set(0, altura / 2, 0);
       camera.position.set(distancia * 0.35, altura / 2 + distancia * 0.3, distancia * 0.89);
     } else {
-      const { casa } = projeto.tabuleiro;
+      const casa = ladoTotal() / 8.8;
       controles.target.set(0, 0, casa * 0.1);
       camera.position.set((casa * 1.6) / abertura, (casa * 9) / abertura, (casa * 11.3) / abertura);
     }
@@ -263,19 +316,31 @@ export function criarCena(area, { aoSelecionar, aoAbrir }) {
 
   function pintar() {
     for (const { peca, malha } of itens.values()) {
-      malha.material.color.set(projeto.times[peca.time - 1].cor);
+      malha.material.color.set(corDe(peca));
     }
+    pintarMoldura();
     redesenhar();
+  }
+
+  function paraStl(geometria) {
+    const dados = new STLExporter().parse(new THREE.Mesh(geometria.rotateX(Math.PI / 2)), { binary: true });
+    geometria.dispose();
+    return new Blob([dados], { type: 'model/stl' });
   }
 
   async function gerarStl(id) {
     const { peca, versao, erro } = itens.get(id);
     if (erro) throw new Error(erro);
     const { geometria } = await montarGeometria(peca, versao, true);
-    const deitada = new THREE.Mesh(geometria.rotateX(Math.PI / 2));
-    const dados = new STLExporter().parse(deitada, { binary: true });
-    deitada.geometry.dispose();
-    return new Blob([dados], { type: 'model/stl' });
+    return paraStl(geometria);
+  }
+
+  function gerarStlMoldura() {
+    const partes = montarMoldura(projeto).map((parte) => {
+      const inteira = mergeGeometries(camadas.map((camada) => parte[camada]).filter(Boolean));
+      return { nome: `moldura-${parte.nome}`, arquivo: paraStl(inteira.center()) };
+    });
+    return [...partes, { nome: 'moldura-pino', arquivo: paraStl(pino()) }];
   }
 
   const raio = new THREE.Raycaster();
@@ -328,14 +393,19 @@ export function criarCena(area, { aoSelecionar, aoAbrir }) {
       projeto = novoProjeto;
       montarTabuleiro();
       enquadrar();
-      await Promise.all(projeto.pecas.map((peca) => atualizarPeca(peca, versaoDe(peca.arquivo))));
+      await Promise.all([...projeto.pecas, ...projeto.enfeites].map((peca) => atualizarPeca(peca, versaoDe(peca.arquivo))));
     },
     atualizarPeca,
     pintar,
     posicionar,
     enquadrar,
     gerarStl,
+    gerarStlMoldura,
     pecaNoPonto,
+    atualizarMoldura() {
+      desenharMoldura();
+      posicionar();
+    },
     atualizarTabuleiro() {
       montarTabuleiro();
       posicionar();

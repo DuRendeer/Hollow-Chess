@@ -59,7 +59,7 @@
       <ul id="lista" class="min-h-0 flex-1 overflow-y-auto px-2 pb-2"></ul>
       <details class="border-t border-linha">
         <summary class="px-4 py-3 text-sm font-medium">Tabuleiro</summary>
-        <div class="space-y-3 px-4 pb-4">
+        <div class="max-h-[50vh] space-y-3 overflow-y-auto px-4 pb-4">
           <label class="block">
             <span class="rotulo">Lado da casa (mm)</span>
             <input id="tab-casa" class="campo" type="number" min="20" max="120" step="1">
@@ -69,6 +69,25 @@
             <input id="tab-escura" class="cor ml-2" type="color" aria-label="Cor das casas escuras"> Escuras
           </div>
           <p id="tab-total" class="text-xs text-apoio tabular-nums"></p>
+          <label class="flex items-center gap-2 border-t border-linha pt-3 text-sm font-medium">
+            <input id="mol-ligada" type="checkbox" class="accent-laranja"> Moldura
+          </label>
+          <div id="bloco-moldura" class="space-y-3">
+            <div class="grid grid-cols-2 gap-3">
+              <label><span class="rotulo">Largura (mm)</span><input id="mol-largura" class="campo" type="number" min="30" max="120" step="1"></label>
+              <label><span class="rotulo">Espessura (mm)</span><input id="mol-espessura" class="campo" type="number" min="8" max="40" step="1"></label>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-xs text-apoio">
+              <label><input id="mol-cor" class="cor mb-1 block" type="color">Moldura</label>
+              <label><input id="mol-infeccao" class="cor mb-1 block" type="color">Infecção</label>
+              <label><input id="mol-vazio" class="cor mb-1 block" type="color">Vazio</label>
+            </div>
+            <p id="mol-total" class="text-xs text-apoio tabular-nums"></p>
+            <div class="grid gap-2">
+              <button id="mol-desenho" class="botao">Sortear outro relevo</button>
+              <button id="exportar-moldura" class="botao">Exportar STL da moldura</button>
+            </div>
+          </div>
         </div>
       </details>
     </aside>
@@ -93,6 +112,9 @@
       <div class="px-4 py-4">
         <h2 id="peca-titulo" class="text-lg font-semibold"></h2>
         <p id="peca-local" class="mb-4 text-sm text-apoio"></p>
+        <label id="bloco-ligado" class="mb-3 flex items-center gap-2 text-sm font-medium" hidden>
+          <input id="ligado" type="checkbox" class="accent-laranja"> Usar este lugar da moldura
+        </label>
         <label class="block">
           <span class="rotulo">Quem é essa peça</span>
           <input id="nome" class="campo" maxlength="40" placeholder="Nome do personagem">

@@ -1,5 +1,6 @@
 import { criarCena } from './cena.js';
 import { extensaoDe } from './modelos.js';
+import { completarProjeto, espacoDoEnfeite, tamanhoDasPartes } from './moldura.js';
 
 const $ = (id) => document.getElementById(id);
 const tipos = {
@@ -9,11 +10,14 @@ const tipos = {
   cavalo: { nome: 'Cavalo', simbolo: '♞' },
   torre: { nome: 'Torre', simbolo: '♜' },
   peao: { nome: 'Peão', simbolo: '♟' },
+  canto: { nome: 'Canto', simbolo: '◆' },
+  lado: { nome: 'Lado', simbolo: '■' },
 };
-const plurais = { bispo: 'o outro bispo', cavalo: 'o outro cavalo', torre: 'a outra torre', peao: 'os outros peões' };
+const plurais = { bispo: 'o outro bispo', cavalo: 'o outro cavalo', torre: 'a outra torre', peao: 'os outros peões', canto: 'os outros cantos', lado: 'os outros lados' };
 const coresEtapa = { ideia: '#b9c2c4', modelando: '#e0a100', pronta: '#2b8a3e', impressa: '#1c64b0' };
 const nomesEtapa = { ideia: 'Ideia', modelando: 'Fazendo', pronta: 'Pronta', impressa: 'Impressa' };
 const camposCopiados = ['arquivo', 'modoSvg', 'altura', 'base', 'usarBase', 'alturaBase', 'espessura', 'rotacao', 'giro', 'partesOcultas'];
+const coresDaMoldura = [['mol-cor', 'cor'], ['mol-infeccao', 'corInfeccao'], ['mol-vazio', 'corVazio']];
 const chaveCopia = 'xadrez-nao-salvo';
 const formatosAceitos = ['svg', 'stl', 'glb', 'obj', '3mf'];
 
@@ -30,6 +34,9 @@ const cena = criarCena($('cena'), {
 });
 
 const tituloDe = ({ tipo, numero }) => tipos[tipo].nome + (plurais[tipo] ? ` ${numero}` : '');
+const ehEnfeite = (peca) => peca.time === 3;
+const todos = () => [...projeto.pecas, ...projeto.enfeites];
+const grupoDe = (time) => projeto.times[time - 1] ?? projeto.moldura.enfeites;
 const versaoDe = (arquivo) => modelos.get(arquivo) ?? 0;
 
 async function api(rota, opcoes) {
@@ -113,8 +120,8 @@ function criar(marca, classe, texto) {
 }
 
 function mostrarLista() {
-  const time = projeto.times[atual.time - 1];
-  $('abas-times').replaceChildren(...projeto.times.map(({ id, nome }) => {
+  const time = grupoDe(atual.time);
+  $('abas-times').replaceChildren(...[...projeto.times, projeto.moldura.enfeites].map(({ id, nome }) => {
     const botao = criar('button', 'min-w-0 truncate', nome || `Time ${id}`);
     botao.dataset.valor = id;
     botao.setAttribute('aria-pressed', id === atual.time);
@@ -123,7 +130,7 @@ function mostrarLista() {
   preencher('time-nome', time.nome);
   $('time-cor').value = time.cor;
 
-  $('lista').replaceChildren(...projeto.pecas.filter((peca) => peca.time === atual.time).map((peca) => {
+  $('lista').replaceChildren(...todos().filter((peca) => peca.time === atual.time).map((peca) => {
     const item = criar('li', '');
     const botao = criar('button', 'flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-papel aria-[current=true]:bg-linha/60');
     botao.dataset.id = peca.id;
@@ -131,11 +138,12 @@ function mostrarLista() {
     const textos = criar('span', 'min-w-0 flex-1');
     textos.append(
       criar('span', 'block truncate text-sm font-medium', peca.nome || tituloDe(peca)),
-      criar('span', 'block truncate text-xs text-apoio', [peca.nome && tituloDe(peca), peca.arquivo || 'sem modelo'].filter(Boolean).join(', ')),
+      criar('span', 'block truncate text-xs text-apoio', [peca.nome && tituloDe(peca), ehEnfeite(peca) && !peca.ligado ? 'vazio' : peca.arquivo || 'sem modelo'].filter(Boolean).join(', ')),
     );
     const etapa = criar('span', 'size-2.5 shrink-0 rounded-full');
     etapa.style.background = coresEtapa[peca.etapa];
     etapa.title = nomesEtapa[peca.etapa];
+    etapa.hidden = ehEnfeite(peca) && !peca.ligado;
     botao.append(criar('span', 'w-6 text-center text-xl leading-none', tipos[peca.tipo].simbolo + '\uFE0E'), textos, etapa);
     item.append(botao);
     return item;
@@ -154,12 +162,14 @@ function mostrarArquivos() {
 }
 
 function mostrarPainel() {
-  const time = projeto.times[atual.time - 1];
+  const time = grupoDe(atual.time);
   $('peca-titulo').textContent = tituloDe(atual);
-  $('peca-local').textContent = `${time.nome || `Time ${time.id}`}, casa ${atual.casa}`;
+  $('peca-local').textContent = `${time.nome || `Time ${time.id}`}, ${ehEnfeite(atual) ? 'na moldura' : `casa ${atual.casa}`}`;
   for (const campo of ['nome', 'ideia', 'altura', 'base', 'alturaBase', 'espessura', 'giro']) preencher(campo, atual[campo]);
   $('giro-valor').textContent = `${atual.giro}°`;
   $('usarBase').checked = atual.usarBase;
+  $('bloco-ligado').hidden = !ehEnfeite(atual);
+  $('ligado').checked = Boolean(atual.ligado);
   marcar('etapa', atual.etapa);
   marcar('modoSvg', atual.modoSvg);
   mostrarArquivos();
@@ -170,7 +180,7 @@ function mostrarPainel() {
   $('bloco-rotacao').hidden = !atual.arquivo || ehSvg;
   $('bloco-usar-base').hidden = !atual.arquivo;
   document.querySelector('[data-bloco=base]').hidden = !temBase;
-  document.querySelector('[data-bloco=alturaBase]').hidden = !atual.arquivo || !atual.usarBase;
+  document.querySelector('[data-bloco=alturaBase]').hidden = !atual.arquivo || !atual.usarBase || ehEnfeite(atual);
   document.querySelector('[data-bloco=espessura]').hidden = !ehSvg || atual.modoSvg !== 'placa';
   $('copiar').hidden = !plurais[atual.tipo];
   $('copiar').textContent = `Usar este modelo para ${plurais[atual.tipo]}`;
@@ -197,6 +207,23 @@ function alcanceDe(contorno, giro) {
   return Math.max(...contorno.flatMap(({ x, z }) => [Math.abs(x * cos + z * sen), Math.abs(z * cos - x * sen)]));
 }
 
+function alertasDoEnfeite(medidas) {
+  const { fora, dentro } = espacoDoEnfeite(atual, projeto);
+  const alertas = [];
+  if (atual.usarBase && atual.base / 2 > fora) alertas.push(`A base não cabe na moldura. Use até ${Math.floor(fora * 2)} mm ou aumente a moldura.`);
+  const passa = alcanceDe(medidas.contorno, atual.giro) - dentro;
+  if (passa > 0.1) alertas.push(`Passa ${Math.ceil(passa)} mm por cima das casas.`);
+  return alertas;
+}
+
+function alertasDaPeca(medidas) {
+  const { casa } = projeto.tabuleiro;
+  const alcance = alcanceDe(medidas.contorno, atual.giro);
+  const passa = alcance - casa / 2;
+  if (passa > 0.1) return [`Passa ${Math.ceil(passa)} mm da casa de ${casa} mm e pode bater na peça do lado.`];
+  return alcance > casa * 0.425 ? [`Fica apertada na casa de ${casa} mm.`] : [];
+}
+
 function mostrarMedidas() {
   mostrarPartes();
 
@@ -213,13 +240,8 @@ function mostrarMedidas() {
   const mm = (valor) => valor.toFixed(0);
   $('medida-final').textContent = `${mm(medidas.x)} × ${mm(medidas.z)} × ${mm(medidas.y)} mm de altura`;
 
-  const { casa } = projeto.tabuleiro;
   const largura = Math.max(medidas.x, medidas.z);
-  const alertas = [];
-  const alcance = alcanceDe(medidas.contorno, atual.giro);
-  const passa = alcance - casa / 2;
-  if (passa > 0.1) alertas.push(`Passa ${Math.ceil(passa)} mm da casa de ${casa} mm e pode bater na peça do lado.`);
-  else if (alcance > casa * 0.425) alertas.push(`Fica apertada na casa de ${casa} mm.`);
+  const alertas = ehEnfeite(atual) ? alertasDoEnfeite(medidas) : alertasDaPeca(medidas);
   if (atual.arquivo && atual.usarBase && medidas.sobraDaBase > atual.base * 0.6) alertas.push('Bem mais larga que a base, pode tombar.');
   if (medidas.y > largura * 3.5) alertas.push('Alta e fina, pode tombar ou quebrar.');
   $('alertas').replaceChildren(...alertas.map((texto) => criar('li', '', texto)));
@@ -232,7 +254,7 @@ async function redesenharPeca(peca) {
 
 function selecionar(id) {
   document.activeElement?.blur();
-  atual = projeto.pecas.find((peca) => peca.id === id);
+  atual = todos().find((peca) => peca.id === id);
   cena.selecionar(id);
   mostrarLista();
   mostrarPainel();
@@ -252,13 +274,17 @@ async function atualizarModelos() {
   modelos = novos;
   if (!alterados.size || !atual) return;
   if (document.activeElement !== $('arquivo')) mostrarArquivos();
-  projeto.pecas.filter((peca) => alterados.has(peca.arquivo)).forEach(redesenharPeca);
+  todos().filter((peca) => alterados.has(peca.arquivo)).forEach(redesenharPeca);
 }
 
 function usarArquivo(peca, arquivo) {
   if (peca.arquivo !== arquivo) delete peca.partesOcultas;
   peca.arquivo = arquivo;
   if (arquivo && peca.etapa === 'ideia') peca.etapa = 'modelando';
+  if (arquivo && ehEnfeite(peca) && !peca.ligado) {
+    peca.ligado = true;
+    cena.atualizarMoldura();
+  }
   salvar();
   mostrarLista();
   if (peca === atual) mostrarPainel();
@@ -283,12 +309,12 @@ async function enviarArquivo(arquivo) {
 }
 
 function nomeStl(peca) {
-  const time = projeto.times[peca.time - 1].nome || `time${peca.time}`;
+  const time = grupoDe(peca.time).nome || `time${peca.time}`;
   return [time, tituloDe(peca), peca.nome].filter(Boolean).join('_') + '.stl';
 }
 
 async function exportarProntas() {
-  const prontas = projeto.pecas.filter((peca) => peca.etapa === 'pronta');
+  const prontas = todos().filter((peca) => peca.etapa === 'pronta' && (!ehEnfeite(peca) || peca.ligado));
   if (!prontas.length) {
     avisar('Nenhuma peça está marcada como Pronta ainda.');
     return;
@@ -306,6 +332,20 @@ async function exportarProntas() {
   $('exportar-todas').disabled = false;
   const feitas = prontas.length - falhas.length;
   avisar(`${feitas} STL na pasta impressao.${falhas.length ? ` Falhou: ${falhas.join(', ')}.` : ''}`);
+}
+
+async function exportarMoldura() {
+  $('exportar-moldura').disabled = true;
+  try {
+    const partes = cena.gerarStlMoldura();
+    for (const { nome, arquivo } of partes) {
+      await api(`impressao?nome=${nome}.stl`, { method: 'POST', body: arquivo });
+    }
+    avisar(`${partes.length} STL na pasta impressao: ${partes.length - 1} partes da moldura e o pino dos enfeites.`);
+  } catch (erro) {
+    avisar(`Não consegui gerar a moldura: ${erro.message}`);
+  }
+  $('exportar-moldura').disabled = false;
 }
 
 async function baixarStl() {
@@ -326,7 +366,7 @@ async function baixarStl() {
 }
 
 function copiarParaIguais() {
-  const iguais = projeto.pecas.filter((peca) => peca !== atual && peca.time === atual.time && peca.tipo === atual.tipo);
+  const iguais = todos().filter((peca) => peca !== atual && peca.time === atual.time && peca.tipo === atual.tipo);
   const perdidos = iguais.filter((peca) => peca.arquivo && peca.arquivo !== atual.arquivo);
   if (perdidos.length && !confirm(`${perdidos.map(tituloDe).join(', ')} já tem outro modelo. Trocar pelo da ${tituloDe(atual)}?`)) return;
   for (const peca of iguais) {
@@ -339,6 +379,22 @@ function copiarParaIguais() {
   }
   salvar();
   mostrarLista();
+  if (ehEnfeite(atual)) cena.atualizarMoldura();
+}
+
+function mostrarTabuleiro() {
+  const { tabuleiro: { casa, corClara, corEscura }, moldura } = projeto;
+  preencher('tab-casa', casa);
+  $('tab-clara').value = corClara;
+  $('tab-escura').value = corEscura;
+  $('tab-total').textContent = `Área de jogo: ${casa * 8} × ${casa * 8} mm`;
+  $('mol-ligada').checked = moldura.ligada;
+  $('bloco-moldura').hidden = !moldura.ligada;
+  preencher('mol-largura', moldura.largura);
+  preencher('mol-espessura', moldura.espessura);
+  for (const [id, campo] of coresDaMoldura) $(id).value = moldura[campo];
+  const { total, maior } = tamanhoDasPartes(projeto);
+  $('mol-total').textContent = `Total: ${total.toFixed(0)} × ${total.toFixed(0)} mm, em 8 partes de até ${Math.ceil(maior)} mm.`;
 }
 
 function ligarNumero(id, destino, campo, depois) {
@@ -355,20 +411,22 @@ function ligarNumero(id, destino, campo, depois) {
 function ligarEventos() {
   $('abas-times').addEventListener('click', ({ target }) => {
     const time = Number(target.closest('button')?.dataset.valor);
-    if (time && time !== atual.time) selecionar(atual.id.replace(/^time\d/, `time${time}`));
+    if (!time || time === atual.time) return;
+    const par = atual.id.replace(/^time\d/, `time${time}`);
+    selecionar((todos().find((peca) => peca.id === par) ?? todos().find((peca) => peca.time === time)).id);
   });
   $('lista').addEventListener('click', ({ target }) => {
     const id = target.closest('button')?.dataset.id;
     if (id) selecionar(id);
   });
   $('time-nome').addEventListener('input', ({ target }) => {
-    projeto.times[atual.time - 1].nome = target.value;
+    grupoDe(atual.time).nome = target.value;
     salvar();
     mostrarLista();
     mostrarPainel();
   });
   $('time-cor').addEventListener('input', ({ target }) => {
-    projeto.times[atual.time - 1].cor = target.value;
+    grupoDe(atual.time).cor = target.value;
     salvar();
     cena.pintar();
   });
@@ -424,11 +482,21 @@ function ligarEventos() {
   });
 
   for (const campo of ['altura', 'base', 'alturaBase', 'espessura']) {
-    ligarNumero(campo, () => atual, campo, () => redesenharPeca(atual));
+    ligarNumero(campo, () => atual, campo, () => {
+      redesenharPeca(atual);
+      if (campo === 'base' && ehEnfeite(atual)) cena.atualizarMoldura();
+    });
   }
+  $('ligado').addEventListener('change', ({ target }) => {
+    atual.ligado = target.checked;
+    salvar();
+    mostrarLista();
+    cena.atualizarMoldura();
+  });
   $('usarBase').addEventListener('change', ({ target }) => {
     atual.usarBase = target.checked;
     salvar();
+    if (ehEnfeite(atual)) cena.atualizarMoldura();
     mostrarPainel();
     redesenharPeca(atual);
   });
@@ -441,7 +509,7 @@ function ligarEventos() {
   });
 
   const atualizarTabuleiro = () => {
-    $('tab-total').textContent = `Área de jogo: ${projeto.tabuleiro.casa * 8} × ${projeto.tabuleiro.casa * 8} mm`;
+    mostrarTabuleiro();
     cena.atualizarTabuleiro();
     mostrarMedidas();
   };
@@ -453,6 +521,28 @@ function ligarEventos() {
       atualizarTabuleiro();
     });
   }
+
+  for (const [id, campo] of [['mol-largura', 'largura'], ['mol-espessura', 'espessura']]) {
+    ligarNumero(id, () => projeto.moldura, campo, atualizarTabuleiro);
+  }
+  for (const [id, campo] of coresDaMoldura) {
+    $(id).addEventListener('input', ({ target }) => {
+      projeto.moldura[campo] = target.value;
+      salvar();
+      cena.pintar();
+    });
+  }
+  $('mol-ligada').addEventListener('change', ({ target }) => {
+    projeto.moldura.ligada = target.checked;
+    salvar();
+    atualizarTabuleiro();
+  });
+  $('mol-desenho').addEventListener('click', () => {
+    projeto.moldura.desenho++;
+    salvar();
+    cena.atualizarMoldura();
+  });
+  $('exportar-moldura').addEventListener('click', exportarMoldura);
 
   $('visao').addEventListener('click', ({ target }) => target.dataset.valor && mudarVisao(target.dataset.valor));
   $('recentrar').addEventListener('click', cena.enquadrar);
@@ -501,12 +591,9 @@ async function iniciar() {
     projeto = copia;
     pendente = true;
   }
+  completarProjeto(projeto);
   await atualizarModelos();
-  const { casa, corClara, corEscura } = projeto.tabuleiro;
-  $('tab-casa').value = casa;
-  $('tab-clara').value = corClara;
-  $('tab-escura').value = corEscura;
-  $('tab-total').textContent = `Área de jogo: ${casa * 8} × ${casa * 8} mm`;
+  mostrarTabuleiro();
 
   const montagem = cena.abrir(projeto, versaoDe);
   ligarEventos();

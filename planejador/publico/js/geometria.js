@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { carregarFonte, extensaoDe, soPosicoes } from './modelos.js';
 
+export const furo = { raio: 3.1, naBase: 2.6, naMoldura: 5.4 };
 const encaixe = 1;
 const limiteSuavizar = 450000;
 
@@ -192,16 +193,25 @@ function malhaImportada(partes, ocultas, altura, rotacao) {
   return centralizarPeloCorpo(orientar(geometria.scale(escala, escala, escala)));
 }
 
-function baseRedonda(diametro, altura) {
+function baseRedonda(diametro, altura, furada) {
   const raio = diametro / 2;
   const chanfro = Math.min(0.8, altura / 3);
-  return torno([[0, 0], [raio, 0], [raio, altura - chanfro], [raio - chanfro, altura], [0, altura]], 96);
+  const fundo = furada ? [[0, furo.naBase], [furo.raio, furo.naBase], [furo.raio, 0]] : [[0, 0]];
+  return torno([...fundo, [raio, 0], [raio, altura - chanfro], [raio - chanfro, altura], [0, altura]], 96);
 }
 
 function modeloPadrao(peca) {
   const geometria = mergeGeometries(padroes[peca.tipo]());
   const raio = peca.base / 2;
   return geometria.scale(raio, peca.altura / alturaDe(geometria), raio);
+}
+
+function poste(altura) {
+  const perfil = [
+    [0, 0], [9, 0], [9, 1.5], [6, 3.5], [3.4, 6], [2.4, 12], [2.4, altura - 22], [5, altura - 20], [6.5, altura - 17],
+    [6.5, altura - 9], [5, altura - 6], [7.5, altura - 5], [4, altura - 2], [1, altura], [0, altura],
+  ];
+  return torno(perfil, 48);
 }
 
 function contornoDe(geometria) {
@@ -232,15 +242,17 @@ function finalizar(geometria, sobraDaBase) {
 }
 
 export async function montarGeometria(peca, versao, completo = false) {
-  if (!peca.arquivo) return finalizar(modeloPadrao(peca), 0);
+  const enfeite = peca.time === 3;
+  if (!peca.arquivo && !enfeite) return finalizar(modeloPadrao(peca), 0);
 
-  const fonte = await carregarFonte(peca.arquivo, versao, completo);
+  const fonte = peca.arquivo && await carregarFonte(peca.arquivo, versao, completo);
   const alturaBase = peca.usarBase ? peca.alturaBase : 0;
   const alturaModelo = Math.max(peca.altura - alturaBase + (peca.usarBase ? encaixe : 0), 1);
 
   let modelo;
   let partes = [];
-  if (extensaoDe(peca.arquivo) !== 'svg') {
+  if (!peca.arquivo) modelo = poste(Math.max(alturaModelo, 40));
+  else if (extensaoDe(peca.arquivo) !== 'svg') {
     const ocultas = partesOcultasDe(peca, fonte);
     partes = fonte.map(({ nome }) => ({ nome, visivel: !ocultas.includes(nome) }));
     modelo = malhaImportada(fonte, ocultas, alturaModelo, peca.rotacao);
@@ -253,5 +265,5 @@ export async function montarGeometria(peca, versao, completo = false) {
   const { max, min } = modelo.boundingBox;
   const larguraModelo = Math.max(max.x - min.x, max.z - min.z);
   modelo.translate(0, alturaBase - encaixe, 0);
-  return { ...finalizar(mergeGeometries([baseRedonda(peca.base, alturaBase), modelo]), larguraModelo - peca.base), partes };
+  return { ...finalizar(mergeGeometries([baseRedonda(peca.base, alturaBase, enfeite), modelo]), larguraModelo - peca.base), partes };
 }

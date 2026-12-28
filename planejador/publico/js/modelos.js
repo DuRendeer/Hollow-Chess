@@ -8,7 +8,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { ThreeMFLoader } from 'three/addons/loaders/3MFLoader.js';
 
 const facesPorParte = 60000;
-const receita = 6;
+const receita = 7;
 const fontes = new Map();
 let fila = Promise.resolve();
 let banco;
@@ -70,6 +70,15 @@ function aliviar(geometria) {
   return soPosicoes(leve);
 }
 
+function naPose(malha) {
+  if (!malha.isSkinnedMesh) return malha.geometry;
+  const geometria = malha.geometry.clone();
+  const posicoes = geometria.getAttribute('position').clone();
+  const ponto = new THREE.Vector3();
+  for (let i = 0; i < posicoes.count; i++) posicoes.setXYZ(i, ...malha.getVertexPosition(i, ponto));
+  return geometria.setAttribute('position', posicoes);
+}
+
 function separarPartes(objeto, completo, matriz) {
   const grupos = new Map();
   objeto.updateMatrixWorld(true);
@@ -81,7 +90,7 @@ function separarPartes(objeto, completo, matriz) {
   if (!grupos.size) throw new Error('Esse arquivo não tem nenhuma malha 3D.');
 
   return [...grupos].map(([nome, malhas]) => {
-    const inteira = mergeGeometries(malhas.map(({ geometry, matrixWorld }) => soPosicoes(geometry, matrixWorld)));
+    const inteira = mergeGeometries(malhas.map((malha) => soPosicoes(naPose(malha), malha.matrixWorld)));
     if (matriz) inteira.applyMatrix4(matriz);
     const pesada = !completo && inteira.getAttribute('position').count > facesPorParte * 3;
     return { nome, geometria: pesada ? aliviar(inteira) : inteira };
