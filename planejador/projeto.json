@@ -591,7 +591,7 @@
       "nome": "Falso Cavaleiro",
       "ideia": "",
       "etapa": "modelando",
-      "arquivo": null,
+      "arquivo": "hollow_knight_18_-_false_knight.glb",
       "modoSvg": "placa",
       "altura": 55,
       "base": 33,
@@ -603,7 +603,10 @@
         "y": 0,
         "z": 0
       },
-      "giro": 0
+      "giro": 0,
+      "partesOcultas": [
+        "Floor"
+      ]
     },
     {
       "id": "time2-cavalo1",
@@ -614,7 +617,7 @@
       "nome": "Quirrel",
       "ideia": "",
       "etapa": "modelando",
-      "arquivo": null,
+      "arquivo": "hollow_knight_-_quirrel.glb",
       "modoSvg": "placa",
       "altura": 62,
       "base": 33,
@@ -626,7 +629,19 @@
         "y": 0,
         "z": 0
       },
-      "giro": 0
+      "giro": 0,
+      "partesOcultas": [
+        "QuirrelMask",
+        "Neck",
+        "NailQuirrel",
+        "MonomonMask",
+        "LegRight",
+        "LegLeft",
+        "Circle",
+        "Body",
+        "ArmRight",
+        "ArmLeft"
+      ]
     },
     {
       "id": "time2-bispo1",
@@ -660,7 +675,7 @@
       "nome": "Dama Branca",
       "ideia": "",
       "etapa": "modelando",
-      "arquivo": null,
+      "arquivo": "WhiteLadyModel.stl",
       "modoSvg": "placa",
       "altura": 85,
       "base": 36,
@@ -741,7 +756,7 @@
         "y": 0,
         "z": 0
       },
-      "giro": 0,
+      "giro": 45,
       "partesOcultas": [
         "Floor"
       ]
@@ -755,7 +770,7 @@
       "nome": "Falso Cavaleiro",
       "ideia": "",
       "etapa": "modelando",
-      "arquivo": null,
+      "arquivo": "hollow_knight_18_-_false_knight.glb",
       "modoSvg": "placa",
       "altura": 55,
       "base": 33,
@@ -767,7 +782,10 @@
         "y": 0,
         "z": 0
       },
-      "giro": 0
+      "giro": 0,
+      "partesOcultas": [
+        "Floor"
+      ]
     },
     {
       "id": "time2-peao1",
