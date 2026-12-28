@@ -14,6 +14,7 @@ const plurais = { bispo: 'o outro bispo', cavalo: 'o outro cavalo', torre: 'a ou
 const coresEtapa = { ideia: '#b9c2c4', modelando: '#e0a100', pronta: '#2b8a3e', impressa: '#1c64b0' };
 const nomesEtapa = { ideia: 'Ideia', modelando: 'Fazendo', pronta: 'Pronta', impressa: 'Impressa' };
 const camposCopiados = ['arquivo', 'modoSvg', 'altura', 'base', 'usarBase', 'alturaBase', 'espessura', 'rotacao', 'giro', 'partesOcultas'];
+const chaveCopia = 'xadrez-nao-salvo';
 const formatosAceitos = ['svg', 'stl', 'glb', 'obj', '3mf'];
 
 let projeto;
@@ -21,6 +22,7 @@ let modelos = new Map();
 let atual;
 let esperaSalvar;
 let esperaAviso;
+let pendente = false;
 
 const cena = criarCena($('cena'), {
   aoSelecionar: selecionar,
@@ -44,18 +46,52 @@ function avisar(texto) {
   esperaAviso = setTimeout(() => { $('aviso-geral').hidden = true; }, 5000);
 }
 
+function mostrarConexao(erro) {
+  $('sem-servidor').hidden = !erro;
+  if (!erro) return;
+  $('sem-servidor').textContent = erro instanceof TypeError
+    ? 'O servidor está desligado. Abra o iniciar.bat: o que você mudar fica guardado neste navegador e é salvo quando ele voltar.'
+    : `Não consegui salvar no projeto: ${erro.message}. Vou continuar tentando.`;
+}
+
+function lerCopia() {
+  try {
+    return JSON.parse(localStorage.getItem(chaveCopia));
+  } catch {
+    return null;
+  }
+}
+
+function guardarCopia(corpo) {
+  try {
+    localStorage.setItem(chaveCopia, corpo);
+  } catch (erro) {
+    console.error(erro);
+  }
+}
+
 async function salvarAgora() {
   clearTimeout(esperaSalvar);
   esperaSalvar = null;
+  const corpo = JSON.stringify(projeto);
+  const versao = projeto.editadoEm;
   try {
-    await api('projeto', { method: 'PUT', body: JSON.stringify(projeto), keepalive: true });
-    if (!esperaSalvar) $('salvo').textContent = 'Salvo';
-  } catch {
-    $('salvo').textContent = 'Não salvou. O servidor está aberto?';
+    await api('projeto', { method: 'PUT', body: corpo, keepalive: corpo.length < 30000 });
+    mostrarConexao(null);
+    if (versao !== projeto.editadoEm) return;
+    pendente = false;
+    localStorage.removeItem(chaveCopia);
+    $('salvo').textContent = 'Salvo';
+  } catch (erro) {
+    $('salvo').textContent = 'Não salvo';
+    mostrarConexao(erro);
   }
 }
 
 function salvar() {
+  projeto.editadoEm = Math.max(Date.now(), (projeto.editadoEm ?? 0) + 1);
+  pendente = true;
+  guardarCopia(JSON.stringify(projeto));
   $('salvo').textContent = 'Salvando';
   clearTimeout(esperaSalvar);
   esperaSalvar = setTimeout(salvarAgora, 400);
@@ -447,8 +483,24 @@ function ligarEventos() {
   addEventListener('pagehide', () => esperaSalvar && salvarAgora());
 }
 
+async function verificarServidor() {
+  try {
+    await atualizarModelos();
+  } catch (erro) {
+    mostrarConexao(erro);
+    return;
+  }
+  if (pendente && !esperaSalvar) await salvarAgora();
+  else if (!pendente) mostrarConexao(null);
+}
+
 async function iniciar() {
   projeto = await api('projeto');
+  const copia = lerCopia();
+  if (copia?.pecas?.length === 32 && copia.editadoEm > (projeto.editadoEm ?? 0)) {
+    projeto = copia;
+    pendente = true;
+  }
   await atualizarModelos();
   const { casa, corClara, corEscura } = projeto.tabuleiro;
   $('tab-casa').value = casa;
@@ -461,7 +513,7 @@ async function iniciar() {
   selecionar(projeto.pecas[0].id);
   await montagem;
   mostrarMedidas();
-  setInterval(() => atualizarModelos().catch(() => {}), 2000);
+  setInterval(verificarServidor, 2000);
 }
 
 iniciar().catch((erro) => avisar(`Não abriu: ${erro.message}`));
