@@ -1,6 +1,6 @@
 {
   "tabuleiro": {
-    "casa": 50,
+    "casa": 60,
     "corClara": "#ffffff",
     "corEscura": "#000000"
   },
@@ -29,7 +29,7 @@
       "arquivo": "hollow_knight_63_-_soul_master.glb",
       "modoSvg": "placa",
       "altura": 55,
-      "base": 33,
+      "base": 48,
       "usarBase": true,
       "alturaBase": 4,
       "espessura": 8,
@@ -38,7 +38,7 @@
         "y": 0,
         "z": 0
       },
-      "giro": 0,
+      "giro": 30,
       "partesOcultas": [
         "Floor",
         "Orb003",
@@ -82,7 +82,7 @@
       "arquivo": "hollow_knight_107_-_broken_vessel.glb",
       "modoSvg": "placa",
       "altura": 62,
-      "base": 33,
+      "base": 48,
       "usarBase": true,
       "alturaBase": 4,
       "espessura": 8,
@@ -91,7 +91,7 @@
         "y": 0,
         "z": 0
       },
-      "giro": 0,
+      "giro": -30,
       "partesOcultas": [
         "Floor"
       ]
@@ -108,7 +108,7 @@
       "arquivo": "hollow_knight_70_-_the_collector.glb",
       "modoSvg": "placa",
       "altura": 70,
-      "base": 33,
+      "base": 48,
       "usarBase": true,
       "alturaBase": 4,
       "espessura": 8,
@@ -117,7 +117,7 @@
         "y": 0,
         "z": 0
       },
-      "giro": 0,
+      "giro": 45,
       "partesOcultas": [
         "Lamps",
         "jar",
@@ -142,7 +142,7 @@
       "arquivo": "hollow_knight_163_-_the_radiance.glb",
       "modoSvg": "placa",
       "altura": 85,
-      "base": 36,
+      "base": 48,
       "usarBase": true,
       "alturaBase": 4,
       "espessura": 8,
@@ -151,7 +151,7 @@
         "y": 0,
         "z": 0
       },
-      "giro": 0,
+      "giro": -45,
       "partesOcultas": [
         "Floor",
         "Floor001",
@@ -211,7 +211,7 @@
       "arquivo": "hollow_knight_161_-_the_hollow_knight.glb",
       "modoSvg": "placa",
       "altura": 95,
-      "base": 38,
+      "base": 48,
       "usarBase": true,
       "alturaBase": 4,
       "espessura": 8,
@@ -220,7 +220,7 @@
         "y": 0,
         "z": 0
       },
-      "giro": 0,
+      "giro": 15,
       "partesOcultas": [
         "Floor",
         "Chain5",
@@ -319,7 +319,7 @@
       "arquivo": "hollow_knight_107_-_broken_vessel.glb",
       "modoSvg": "placa",
       "altura": 62,
-      "base": 33,
+      "base": 48,
       "usarBase": true,
       "alturaBase": 4,
       "espessura": 8,
@@ -328,7 +328,7 @@
         "y": 0,
         "z": 0
       },
-      "giro": 0,
+      "giro": -30,
       "partesOcultas": [
         "Floor"
       ]
@@ -345,7 +345,7 @@
       "arquivo": "hollow_knight_63_-_soul_master.glb",
       "modoSvg": "placa",
       "altura": 55,
-      "base": 33,
+      "base": 48,
       "usarBase": true,
       "alturaBase": 4,
       "espessura": 8,
@@ -354,7 +354,7 @@
         "y": 0,
         "z": 0
       },
-      "giro": 0,
+      "giro": 30,
       "partesOcultas": [
         "Floor",
         "Orb003",
@@ -594,7 +594,7 @@
       "arquivo": "hollow_knight_18_-_false_knight.glb",
       "modoSvg": "placa",
       "altura": 55,
-      "base": 33,
+      "base": 48,
       "usarBase": true,
       "alturaBase": 4,
       "espessura": 8,
@@ -603,7 +603,7 @@
         "y": 0,
         "z": 0
       },
-      "giro": 0,
+      "giro": 30,
       "partesOcultas": [
         "Floor"
       ]
@@ -678,7 +678,7 @@
       "arquivo": "WhiteLadyModel.stl",
       "modoSvg": "placa",
       "altura": 85,
-      "base": 36,
+      "base": 48,
       "usarBase": true,
       "alturaBase": 4,
       "espessura": 8,
@@ -687,7 +687,7 @@
         "y": 0,
         "z": 0
       },
-      "giro": 0
+      "giro": -45
     },
     {
       "id": "time2-rei1",
@@ -773,7 +773,7 @@
       "arquivo": "hollow_knight_18_-_false_knight.glb",
       "modoSvg": "placa",
       "altura": 55,
-      "base": 33,
+      "base": 48,
       "usarBase": true,
       "alturaBase": 4,
       "espessura": 8,
@@ -782,7 +782,7 @@
         "y": 0,
         "z": 0
       },
-      "giro": 0,
+      "giro": 30,
       "partesOcultas": [
         "Floor"
       ]
@@ -972,5 +972,5 @@
       "giro": 0
     }
   ],
-  "editadoEm": 1798471969736
+  "editadoEm": 1798472738184
 }
