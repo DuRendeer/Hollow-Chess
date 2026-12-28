@@ -233,9 +233,15 @@ export function criarCena(area, { aoSelecionar, aoAbrir }) {
   async function atualizarPeca(peca, versao) {
     const item = itens.get(peca.id) ?? criarItem(peca);
     item.peca = peca;
+    item.versao = versao;
     const pedido = ++item.pedido;
     let resultado;
     let erro = null;
+    if (!item.medidas && peca.arquivo) {
+      item.malha.geometry = (await montarGeometria({ ...peca, arquivo: null })).geometria;
+      pintar();
+      posicionar();
+    }
     try {
       resultado = await montarGeometria(peca, versao);
     } catch (falha) {
@@ -262,10 +268,11 @@ export function criarCena(area, { aoSelecionar, aoAbrir }) {
     redesenhar();
   }
 
-  function gerarStl(id) {
-    const { malha, erro } = itens.get(id);
+  async function gerarStl(id) {
+    const { peca, versao, erro } = itens.get(id);
     if (erro) throw new Error(erro);
-    const deitada = new THREE.Mesh(malha.geometry.clone().rotateX(Math.PI / 2));
+    const { geometria } = await montarGeometria(peca, versao, true);
+    const deitada = new THREE.Mesh(geometria.rotateX(Math.PI / 2));
     const dados = new STLExporter().parse(deitada, { binary: true });
     deitada.geometry.dispose();
     return new Blob([dados], { type: 'model/stl' });

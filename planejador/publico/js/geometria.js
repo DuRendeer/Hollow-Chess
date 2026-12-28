@@ -1,34 +1,11 @@
 import * as THREE from 'three';
 import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
-import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
-import { STLLoader } from 'three/addons/loaders/STLLoader.js';
-import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { ThreeMFLoader } from 'three/addons/loaders/3MFLoader.js';
+import { carregarFonte, extensaoDe, soPosicoes } from './modelos.js';
 
 const encaixe = 1;
 const limiteSuavizar = 450000;
-const fontes = new Map();
 
 const nomesDeChao = /floor|ground|platform|pedestal|plinth|backdrop/i;
-
-export const extensaoDe = (nome) => nome.split('.').pop().toLowerCase();
-
-function soPosicoes(geometria, matriz) {
-  const origem = geometria.getAttribute('position');
-  const indice = geometria.index;
-  const total = indice ? indice.count : origem.count;
-  const posicoes = new Float32Array(total * 3);
-  const ponto = new THREE.Vector3();
-  for (let i = 0; i < total; i++) {
-    ponto.fromBufferAttribute(origem, indice ? indice.getX(i) : i);
-    if (matriz) ponto.applyMatrix4(matriz);
-    ponto.toArray(posicoes, i * 3);
-  }
-  const nova = new THREE.BufferGeometry();
-  nova.setAttribute('position', new THREE.BufferAttribute(posicoes, 3));
-  return nova;
-}
 
 function volumeDe(geometria) {
   const p = geometria.getAttribute('position').array;
@@ -163,63 +140,6 @@ function alturaDe(geometria) {
   return geometria.boundingBox.max.y - geometria.boundingBox.min.y;
 }
 
-function lerSvg(texto) {
-  const { paths } = new SVGLoader().parse(texto);
-  const visiveis = paths.filter((caminho) => caminho.userData?.style?.fill !== 'none');
-  const base = visiveis.length ? visiveis : paths;
-  const escuros = base.filter(({ color }) => Math.min(color.r, color.g, color.b) < 0.95);
-  const formas = (escuros.length ? escuros : base)
-    .flatMap((caminho) => caminho.toShapes())
-    .filter((forma) => Math.abs(THREE.ShapeUtils.area(forma.getPoints(6))) > 1e-6);
-  if (!formas.length) throw new Error('Não achei nenhuma forma fechada nesse SVG. Converta textos e linhas em caminhos.');
-
-  const limites = new THREE.Box2();
-  formas.forEach((forma) => forma.getPoints(12).forEach((ponto) => limites.expandByPoint(ponto)));
-  return { formas, limites };
-}
-
-function nomeDaParte(malha) {
-  let item = malha;
-  while (item && (!item.name || /^(object|mesh)_?\d*$/i.test(item.name))) item = item.parent;
-  return (item?.name || 'Parte').replace(/_\d+$/, '').replaceAll('_', ' ');
-}
-
-function separarPartes(objeto, matriz) {
-  const partes = new Map();
-  objeto.updateMatrixWorld(true);
-  objeto.traverse((filho) => {
-    if (!filho.isMesh) return;
-    const nome = nomeDaParte(filho);
-    const geometria = soPosicoes(filho.geometry, filho.matrixWorld);
-    if (matriz) geometria.applyMatrix4(matriz);
-    partes.set(nome, [...(partes.get(nome) ?? []), geometria]);
-  });
-  if (!partes.size) throw new Error('Esse arquivo não tem nenhuma malha 3D.');
-  return [...partes].map(([nome, geometrias]) => ({ nome, geometria: mergeGeometries(geometrias) }));
-}
-
-async function lerModelo(extensao, resposta) {
-  if (extensao === 'svg') return lerSvg(await resposta.text());
-  if (extensao === 'obj') return separarPartes(new OBJLoader().parse(await resposta.text()));
-
-  const dados = await resposta.arrayBuffer();
-  const deitado = new THREE.Matrix4().makeRotationX(-Math.PI / 2);
-  if (extensao === 'stl') return [{ nome: 'Modelo', geometria: soPosicoes(new STLLoader().parse(dados), deitado) }];
-  if (extensao === '3mf') return separarPartes(new ThreeMFLoader().parse(dados), deitado);
-  return separarPartes((await new GLTFLoader().parseAsync(dados, '')).scene);
-}
-
-function carregarFonte(arquivo, versao) {
-  const guardada = fontes.get(arquivo);
-  if (guardada?.versao === versao) return guardada.promessa;
-  const promessa = fetch(`/modelos/${encodeURIComponent(arquivo)}?v=${versao}`).then((resposta) => {
-    if (!resposta.ok) throw new Error(`Não achei ${arquivo} na pasta modelos.`);
-    return lerModelo(extensaoDe(arquivo), resposta);
-  });
-  fontes.set(arquivo, { versao, promessa });
-  return promessa;
-}
-
 function placaDoSvg({ formas, limites }, altura, espessura) {
   const escala = altura / (limites.max.y - limites.min.y);
   const geometria = new THREE.ExtrudeGeometry(formas, {
@@ -311,10 +231,10 @@ function finalizar(geometria, sobraDaBase) {
   };
 }
 
-export async function montarGeometria(peca, versao) {
+export async function montarGeometria(peca, versao, completo = false) {
   if (!peca.arquivo) return finalizar(modeloPadrao(peca), 0);
 
-  const fonte = await carregarFonte(peca.arquivo, versao);
+  const fonte = await carregarFonte(peca.arquivo, versao, completo);
   const alturaBase = peca.usarBase ? peca.alturaBase : 0;
   const alturaModelo = Math.max(peca.altura - alturaBase + (peca.usarBase ? encaixe : 0), 1);
 

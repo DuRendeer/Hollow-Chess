@@ -1,5 +1,5 @@
 import { criarCena } from './cena.js';
-import { extensaoDe } from './geometria.js';
+import { extensaoDe } from './modelos.js';
 
 const $ = (id) => document.getElementById(id);
 const tipos = {
@@ -168,7 +168,11 @@ function mostrarMedidas() {
   $('erro-arquivo').hidden = !erro;
   $('erro-arquivo').textContent = erro ?? '';
   $('baixar').disabled = !medidas || Boolean(erro);
-  if (!medidas) return;
+  if (!medidas) {
+    $('medida-final').textContent = 'Carregando o modelo';
+    $('alertas').replaceChildren();
+    return;
+  }
 
   const mm = (valor) => valor.toFixed(0);
   $('medida-final').textContent = `${mm(medidas.x)} × ${mm(medidas.z)} × ${mm(medidas.y)} mm de altura`;
@@ -258,7 +262,7 @@ async function exportarProntas() {
   for (const peca of prontas) {
     try {
       const nome = `${peca.id}_${nomeStl(peca)}`;
-      await api(`impressao?nome=${encodeURIComponent(nome)}`, { method: 'POST', body: cena.gerarStl(peca.id) });
+      await api(`impressao?nome=${encodeURIComponent(nome)}`, { method: 'POST', body: await cena.gerarStl(peca.id) });
     } catch {
       falhas.push(tituloDe(peca));
     }
@@ -268,12 +272,21 @@ async function exportarProntas() {
   avisar(`${feitas} STL na pasta impressao.${falhas.length ? ` Falhou: ${falhas.join(', ')}.` : ''}`);
 }
 
-function baixarStl() {
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(cena.gerarStl(atual.id));
-  link.download = nomeStl(atual);
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+async function baixarStl() {
+  const peca = atual;
+  $('baixar').disabled = true;
+  $('baixar').textContent = 'Gerando STL';
+  try {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(await cena.gerarStl(peca.id));
+    link.download = nomeStl(peca);
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+  } catch (erro) {
+    avisar(`Não consegui gerar o STL: ${erro.message}`);
+  }
+  $('baixar').textContent = 'Baixar STL desta peça';
+  mostrarMedidas();
 }
 
 function copiarParaIguais() {
