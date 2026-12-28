@@ -208,7 +208,7 @@
       "nome": "Hollow Kgnith",
       "ideia": "",
       "etapa": "modelando",
-      "arquivo": "hollow_knight_161_-_the_hollow_knight.glb",
+      "arquivo": "HollowKgniht.stl",
       "modoSvg": "placa",
       "altura": 95,
       "base": 48,
@@ -217,43 +217,10 @@
       "espessura": 8,
       "rotacao": {
         "x": 0,
-        "y": 0,
+        "y": 180,
         "z": 0
       },
-      "giro": 15,
-      "partesOcultas": [
-        "Floor",
-        "Chain5",
-        "Chain1",
-        "Chain2",
-        "Chain3",
-        "Chain4",
-        "ChainBase001",
-        "ChainBase002",
-        "ChainBase003",
-        "ChainBase004",
-        "ChainBase005",
-        "ChainBase006",
-        "ChainBase007",
-        "ChainBase008",
-        "ChainBase",
-        "Chain4001",
-        "Chain4002",
-        "Chain4017",
-        "Chain4018",
-        "Chain4003",
-        "Chain4004",
-        "Chain4005",
-        "Chain4006",
-        "Chain4007",
-        "Chain4008",
-        "Chain4009",
-        "Chain4010",
-        "Chain4011",
-        "Chain4012",
-        "Chain4013",
-        "Chain4014"
-      ]
+      "giro": 0
     },
     {
       "id": "time1-bispo2",
@@ -446,8 +413,8 @@
       "casa": "c2",
       "nome": "Carcaça Valente",
       "ideia": "",
-      "etapa": "ideia",
-      "arquivo": null,
+      "etapa": "modelando",
+      "arquivo": "hollow_knight_12_-_husk_hornhead.glb",
       "modoSvg": "placa",
       "altura": 48,
       "base": 28,
@@ -459,7 +426,10 @@
         "y": 0,
         "z": 0
       },
-      "giro": 0
+      "giro": 0,
+      "partesOcultas": [
+        "Floor"
+      ]
     },
     {
       "id": "time1-peao4",
@@ -469,8 +439,8 @@
       "casa": "d2",
       "nome": "Carcaça Valente",
       "ideia": "",
-      "etapa": "ideia",
-      "arquivo": null,
+      "etapa": "modelando",
+      "arquivo": "hollow_knight_12_-_husk_hornhead.glb",
       "modoSvg": "placa",
       "altura": 48,
       "base": 28,
@@ -482,7 +452,10 @@
         "y": 0,
         "z": 0
       },
-      "giro": 0
+      "giro": 0,
+      "partesOcultas": [
+        "Floor"
+      ]
     },
     {
       "id": "time1-peao5",
@@ -518,8 +491,8 @@
       "casa": "f2",
       "nome": "Carcaça Errante",
       "ideia": "",
-      "etapa": "ideia",
-      "arquivo": null,
+      "etapa": "modelando",
+      "arquivo": "hollow_knight_13_-_leaping_husk.glb",
       "modoSvg": "placa",
       "altura": 48,
       "base": 28,
@@ -531,7 +504,10 @@
         "y": 0,
         "z": 0
       },
-      "giro": 0
+      "giro": 0,
+      "partesOcultas": [
+        "Floor"
+      ]
     },
     {
       "id": "time1-peao7",
@@ -567,8 +543,8 @@
       "casa": "h2",
       "nome": "Carcaça Errante",
       "ideia": "",
-      "etapa": "ideia",
-      "arquivo": null,
+      "etapa": "modelando",
+      "arquivo": "hollow_knight_13_-_leaping_husk.glb",
       "modoSvg": "placa",
       "altura": 48,
       "base": 28,
@@ -580,7 +556,10 @@
         "y": 0,
         "z": 0
       },
-      "giro": 0
+      "giro": 0,
+      "partesOcultas": [
+        "Floor"
+      ]
     },
     {
       "id": "time2-torre1",
@@ -795,8 +774,8 @@
       "casa": "a7",
       "nome": "Cavaleiro1",
       "ideia": "",
-      "etapa": "ideia",
-      "arquivo": null,
+      "etapa": "modelando",
+      "arquivo": "cavaleiro.stl",
       "modoSvg": "placa",
       "altura": 48,
       "base": 28,
@@ -805,7 +784,7 @@
       "espessura": 8,
       "rotacao": {
         "x": 0,
-        "y": 0,
+        "y": 270,
         "z": 0
       },
       "giro": 0
@@ -818,8 +797,8 @@
       "casa": "b7",
       "nome": "Cavaleiro2",
       "ideia": "",
-      "etapa": "ideia",
-      "arquivo": null,
+      "etapa": "modelando",
+      "arquivo": "cavaleiro.stl",
       "modoSvg": "placa",
       "altura": 48,
       "base": 28,
@@ -828,7 +807,7 @@
       "espessura": 8,
       "rotacao": {
         "x": 0,
-        "y": 0,
+        "y": 270,
         "z": 0
       },
       "giro": 0
@@ -841,8 +820,8 @@
       "casa": "c7",
       "nome": "Cavaleiro3",
       "ideia": "",
-      "etapa": "ideia",
-      "arquivo": null,
+      "etapa": "modelando",
+      "arquivo": "cavaleiro.stl",
       "modoSvg": "placa",
       "altura": 48,
       "base": 28,
@@ -851,7 +830,7 @@
       "espessura": 8,
       "rotacao": {
         "x": 0,
-        "y": 0,
+        "y": 270,
         "z": 0
       },
       "giro": 0
@@ -864,8 +843,8 @@
       "casa": "d7",
       "nome": "Cavaleiro4",
       "ideia": "",
-      "etapa": "ideia",
-      "arquivo": null,
+      "etapa": "modelando",
+      "arquivo": "cavaleiro.stl",
       "modoSvg": "placa",
       "altura": 48,
       "base": 28,
@@ -874,7 +853,7 @@
       "espessura": 8,
       "rotacao": {
         "x": 0,
-        "y": 0,
+        "y": 270,
         "z": 0
       },
       "giro": 0
@@ -887,8 +866,8 @@
       "casa": "e7",
       "nome": "Cavaleiro2",
       "ideia": "",
-      "etapa": "ideia",
-      "arquivo": null,
+      "etapa": "modelando",
+      "arquivo": "cavaleiro.stl",
       "modoSvg": "placa",
       "altura": 48,
       "base": 28,
@@ -897,7 +876,7 @@
       "espessura": 8,
       "rotacao": {
         "x": 0,
-        "y": 0,
+        "y": 270,
         "z": 0
       },
       "giro": 0
@@ -910,8 +889,8 @@
       "casa": "f7",
       "nome": "Cavaleiro1",
       "ideia": "",
-      "etapa": "ideia",
-      "arquivo": null,
+      "etapa": "modelando",
+      "arquivo": "cavaleiro.stl",
       "modoSvg": "placa",
       "altura": 48,
       "base": 28,
@@ -920,7 +899,7 @@
       "espessura": 8,
       "rotacao": {
         "x": 0,
-        "y": 0,
+        "y": 270,
         "z": 0
       },
       "giro": 0
@@ -933,8 +912,8 @@
       "casa": "g7",
       "nome": "Cavaleiro3",
       "ideia": "",
-      "etapa": "ideia",
-      "arquivo": null,
+      "etapa": "modelando",
+      "arquivo": "cavaleiro.stl",
       "modoSvg": "placa",
       "altura": 48,
       "base": 28,
@@ -943,7 +922,7 @@
       "espessura": 8,
       "rotacao": {
         "x": 0,
-        "y": 0,
+        "y": 270,
         "z": 0
       },
       "giro": 0
@@ -956,8 +935,8 @@
       "casa": "h7",
       "nome": "Cavaleiro4",
       "ideia": "",
-      "etapa": "ideia",
-      "arquivo": null,
+      "etapa": "modelando",
+      "arquivo": "cavaleiro.stl",
       "modoSvg": "placa",
       "altura": 48,
       "base": 28,
@@ -966,11 +945,11 @@
       "espessura": 8,
       "rotacao": {
         "x": 0,
-        "y": 0,
+        "y": 270,
         "z": 0
       },
       "giro": 0
     }
   ],
-  "editadoEm": 1798472738184
+  "editadoEm": 1798472889673
 }
