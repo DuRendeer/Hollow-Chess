@@ -1,0 +1,13 @@
+node_modules/
+planejador/impressao/
+jogo/programa/
+*.tmp
+
+planejador/modelos/HollowKgniht.stl
+planejador/modelos/HollowKnight-sem-correntes.glb
+planejador/modelos/cavaleiro*.stl
+planejador/modelos/WhiteLadyModel.stl
+planejador/modelos/Lurien.glb
+planejador/modelos/Monomon*.glb
+planejador/modelos/ReiPalido*.glb
+jogo/tela/musica.m4a
