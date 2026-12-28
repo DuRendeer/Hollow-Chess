@@ -4,6 +4,7 @@ import { STLExporter } from 'three/addons/exporters/STLExporter.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { montarGeometria } from './geometria.js';
 import { montarMoldura, pino, posicaoDoEnfeite } from './moldura.js';
+import { montarBase, montarCasa } from './tabuleiro.js';
 
 const corFundo = '#dfe3e4';
 const corDestaque = '#e8590c';
@@ -343,6 +344,18 @@ export function criarCena(area, { aoSelecionar, aoAbrir }) {
     return [...partes, { nome: 'moldura-pino', arquivo: paraStl(pino()) }];
   }
 
+  function gerarStlCasas() {
+    const { tabuleiro } = projeto;
+    const base = montarBase(tabuleiro, espessura()).map(({ nome, geometria }) => (
+      { nome: `tabuleiro-base-${nome}`, arquivo: paraStl(geometria.center()) }
+    ));
+    return [
+      ...base,
+      { nome: 'tabuleiro-casa', arquivo: paraStl(montarCasa(tabuleiro, true)) },
+      { nome: 'tabuleiro-casa-lisa', arquivo: paraStl(montarCasa(tabuleiro, false)) },
+    ];
+  }
+
   const raio = new THREE.Raycaster();
   function pecaNoPonto(evento) {
     const caixa = renderizador.domElement.getBoundingClientRect();
@@ -401,6 +414,7 @@ export function criarCena(area, { aoSelecionar, aoAbrir }) {
     enquadrar,
     gerarStl,
     gerarStlMoldura,
+    gerarStlCasas,
     pecaNoPonto,
     atualizarMoldura() {
       desenharMoldura();

@@ -1,6 +1,7 @@
 import { criarCena } from './cena.js';
 import { extensaoDe } from './modelos.js';
 import { completarProjeto, espacoDoEnfeite, tamanhoDasPartes } from './moldura.js';
+import { maiorBloco } from './tabuleiro.js';
 
 const $ = (id) => document.getElementById(id);
 const tipos = {
@@ -334,18 +335,18 @@ async function exportarProntas() {
   avisar(`${feitas} STL na pasta impressao.${falhas.length ? ` Falhou: ${falhas.join(', ')}.` : ''}`);
 }
 
-async function exportarMoldura() {
-  $('exportar-moldura').disabled = true;
+async function exportarPartes(botao, gerar, resumo) {
+  $(botao).disabled = true;
   try {
-    const partes = cena.gerarStlMoldura();
+    const partes = gerar();
     for (const { nome, arquivo } of partes) {
       await api(`impressao?nome=${nome}.stl`, { method: 'POST', body: arquivo });
     }
-    avisar(`${partes.length} STL na pasta impressao: ${partes.length - 1} partes da moldura e o pino dos enfeites.`);
+    avisar(`${partes.length} STL na pasta impressao: ${resumo}`);
   } catch (erro) {
-    avisar(`Não consegui gerar a moldura: ${erro.message}`);
+    avisar(`Não consegui gerar os STL: ${erro.message}`);
   }
-  $('exportar-moldura').disabled = false;
+  $(botao).disabled = false;
 }
 
 async function baixarStl() {
@@ -387,7 +388,7 @@ function mostrarTabuleiro() {
   preencher('tab-casa', casa);
   $('tab-clara').value = corClara;
   $('tab-escura').value = corEscura;
-  $('tab-total').textContent = `Área de jogo: ${casa * 8} × ${casa * 8} mm`;
+  $('tab-total').textContent = `Área de jogo: ${casa * 8} × ${casa * 8} mm. Base em 9 partes de até ${maiorBloco(casa)} mm.`;
   $('mol-ligada').checked = moldura.ligada;
   $('bloco-moldura').hidden = !moldura.ligada;
   preencher('mol-largura', moldura.largura);
@@ -542,7 +543,12 @@ function ligarEventos() {
     salvar();
     cena.atualizarMoldura();
   });
-  $('exportar-moldura').addEventListener('click', exportarMoldura);
+  $('exportar-moldura').addEventListener('click', () => {
+    exportarPartes('exportar-moldura', cena.gerarStlMoldura, '8 partes da moldura e o pino dos enfeites.');
+  });
+  $('exportar-casas').addEventListener('click', () => {
+    exportarPartes('exportar-casas', cena.gerarStlCasas, '9 partes da base, a casa com pino e a casa lisa.');
+  });
 
   $('visao').addEventListener('click', ({ target }) => target.dataset.valor && mudarVisao(target.dataset.valor));
   $('recentrar').addEventListener('click', cena.enquadrar);

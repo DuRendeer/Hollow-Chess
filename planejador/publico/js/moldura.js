@@ -4,7 +4,7 @@ import { furo } from './geometria.js';
 
 const folga = 0.3;
 const faixaLetras = 12;
-const dente = { comprimento: 8, pescoco: 4, cabeca: 6, folga: 0.2 };
+export const dente = { comprimento: 8, pescoco: 4, cabeca: 6, folga: 0.2 };
 const nomesDosLados = ['lado-branco', 'lado-esquerdo', 'lado-preto', 'lado-direito'];
 const nomesDosCantos = ['canto-h1', 'canto-a1', 'canto-a8', 'canto-h8'];
 const lugares = {
@@ -125,7 +125,7 @@ function sorteio(semente) {
   };
 }
 
-function simples(geometria) {
+export function simples(geometria) {
   const solta = geometria.index ? geometria.toNonIndexed() : geometria;
   solta.deleteAttribute('uv');
   return solta;
@@ -269,9 +269,9 @@ function escrever(projeto, partes) {
   }
 }
 
-function placa(pontos, furos, de, ate) {
+export function placa(pontos, furos, de, ate) {
   const forma = new THREE.Shape(pontos.map(([x, z]) => new THREE.Vector2(x, -z)));
-  forma.holes = furos.map(({ x, z }) => new THREE.Path().absarc(x, -z, furo.raio, 0, Math.PI * 2, true));
+  forma.holes = furos;
   const bloco = new THREE.ExtrudeGeometry(forma, { depth: ate - de, bevelEnabled: false, curveSegments: 24 });
   return simples(bloco.rotateX(-Math.PI / 2).translate(0, de, 0));
 }
@@ -281,7 +281,8 @@ export function montarMoldura(projeto) {
   const partes = contornos(projeto).map((parte) => ({ ...parte, corpo: [], letras: [], infeccao: [], vazio: [] }));
   const furos = usados(projeto).filter(({ usarBase }) => usarBase).map((enfeite) => posicaoDoEnfeite(enfeite, projeto));
   for (const { pontos, corpo } of partes) {
-    const meus = furos.filter(({ x, z }) => contem(pontos, x, z));
+    const meus = furos.filter(({ x, z }) => contem(pontos, x, z))
+      .map(({ x, z }) => new THREE.Path().absarc(x, -z, furo.raio, 0, Math.PI * 2, true));
     if (!meus.length) corpo.push(placa(pontos, [], -espessura, 0));
     else corpo.push(placa(pontos, [], -espessura, -furo.naMoldura), placa(pontos, meus, -furo.naMoldura - 0.4, 0));
   }
