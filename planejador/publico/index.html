@@ -75,19 +75,16 @@
           </label>
           <div id="bloco-moldura" class="space-y-3">
             <div class="grid grid-cols-2 gap-3">
-              <label><span class="rotulo">Largura (mm)</span><input id="mol-largura" class="campo" type="number" min="30" max="120" step="1"></label>
-              <label><span class="rotulo">Espessura (mm)</span><input id="mol-espessura" class="campo" type="number" min="8" max="40" step="1"></label>
+              <label><span class="rotulo">Largura (mm)</span><input id="mol-largura" class="campo" type="number" min="44" max="120" step="1"></label>
+              <label><span class="rotulo">Espessura (mm)</span><input id="mol-espessura" class="campo" type="number" min="10" max="40" step="1"></label>
+              <label><span class="rotulo">Altura dos pés (mm)</span><input id="mol-pes" class="campo" type="number" min="18" max="60" step="1"></label>
             </div>
-            <div class="grid grid-cols-3 gap-2 text-xs text-apoio">
-              <label><input id="mol-cor" class="cor mb-1 block" type="color">Moldura</label>
-              <label><input id="mol-infeccao" class="cor mb-1 block" type="color">Infecção</label>
-              <label><input id="mol-vazio" class="cor mb-1 block" type="color">Vazio</label>
+            <div class="flex items-center gap-2 text-xs text-apoio">
+              <input id="mol-cor" class="cor" type="color" aria-label="Cor da moldura"> Moldura
+              <input id="mol-letras" class="cor ml-2" type="color" aria-label="Cor das letras"> Letras
             </div>
             <p id="mol-total" class="text-xs text-apoio tabular-nums"></p>
-            <div class="grid gap-2">
-              <button id="mol-desenho" class="botao">Sortear outro relevo</button>
-              <button id="exportar-moldura" class="botao">Exportar STL da moldura</button>
-            </div>
+            <button id="exportar-moldura" class="botao w-full">Exportar STL da moldura</button>
           </div>
         </div>
       </details>

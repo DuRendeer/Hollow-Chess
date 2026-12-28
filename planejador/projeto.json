@@ -567,7 +567,7 @@
         "y": 0,
         "z": 0
       },
-      "giro": 30,
+      "giro": -180,
       "partesOcultas": [
         "Floor"
       ]
@@ -936,15 +936,14 @@
       "giro": 0
     }
   ],
-  "editadoEm": 1798474657096,
+  "editadoEm": 1798475434990,
   "moldura": {
     "ligada": true,
     "largura": 50,
     "espessura": 12,
-    "desenho": 5,
+    "alturaPes": 30,
     "cor": "#000000",
-    "corInfeccao": "#ffffff",
-    "corVazio": "#ffffff",
+    "corLetras": "#f4f4f2",
     "enfeites": {
       "id": 3,
       "nome": "Enfeites",
@@ -1347,8 +1346,8 @@
       "etapa": "modelando",
       "arquivo": "hollow_knight_bench_diorama.glb",
       "modoSvg": "placa",
-      "altura": 22,
-      "base": 36,
+      "altura": 40,
+      "base": 62,
       "usarBase": true,
       "alturaBase": 4,
       "espessura": 8,
@@ -1444,8 +1443,8 @@
       "etapa": "modelando",
       "arquivo": "hollow_knight_bench_diorama.glb",
       "modoSvg": "placa",
-      "altura": 22,
-      "base": 36,
+      "altura": 40,
+      "base": 62,
       "usarBase": true,
       "alturaBase": 4,
       "espessura": 8,

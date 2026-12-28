@@ -3,10 +3,24 @@ import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeom
 import { carregarFonte, extensaoDe, soPosicoes } from './modelos.js';
 
 export const furo = { raio: 3.1, naBase: 2.6, naMoldura: 5.4 };
+export const fundoDoLado = 34;
 const encaixe = 1;
 const limiteSuavizar = 450000;
 
 const nomesDeChao = /floor|ground|platform|pedestal|plinth|backdrop/i;
+
+export function simples(geometria) {
+  const solta = geometria.index ? geometria.toNonIndexed() : geometria;
+  solta.deleteAttribute('uv');
+  return solta;
+}
+
+export function placa(pontos, furos, de, ate) {
+  const forma = new THREE.Shape(pontos.map(([x, z]) => new THREE.Vector2(x, -z)));
+  forma.holes = furos;
+  const bloco = new THREE.ExtrudeGeometry(forma, { depth: ate - de, bevelEnabled: false, curveSegments: 24 });
+  return simples(bloco.rotateX(-Math.PI / 2).translate(0, de, 0));
+}
 
 function volumeDe(geometria) {
   const p = geometria.getAttribute('position').array;
@@ -36,7 +50,7 @@ function preparar(geometria) {
   return nova;
 }
 
-function torno(pontos, segmentos = 64) {
+export function torno(pontos, segmentos = 64) {
   return preparar(new THREE.LatheGeometry(pontos.map(([raio, y]) => new THREE.Vector2(raio, y)), segmentos));
 }
 
@@ -200,6 +214,17 @@ function baseRedonda(diametro, altura, furada) {
   return torno([...fundo, [raio, 0], [raio, altura - chanfro], [raio - chanfro, altura], [0, altura]], 96);
 }
 
+function baseComprida(comprimento, altura) {
+  const [x, z, quina] = [comprimento / 2, Math.min(comprimento, fundoDoLado) / 2, 3];
+  const cantos = [[x, z, 0], [-x, z, 1], [-x, -z, 2], [x, -z, 3]];
+  const pontos = cantos.flatMap(([cx, cz, quarto]) => [0, 1, 2, 3, 4].map((i) => {
+    const angulo = ((quarto + i / 4) * Math.PI) / 2;
+    return [cx - Math.sign(cx) * quina + Math.cos(angulo) * quina, cz - Math.sign(cz) * quina + Math.sin(angulo) * quina];
+  }));
+  const buraco = new THREE.Path().absarc(0, 0, furo.raio, 0, Math.PI * 2, false);
+  return preparar(mergeGeometries([placa(pontos, [buraco], 0, furo.naBase), placa(pontos, [], furo.naBase - 0.4, altura)]));
+}
+
 function modeloPadrao(peca) {
   const geometria = mergeGeometries(padroes[peca.tipo]());
   const raio = peca.base / 2;
@@ -265,5 +290,6 @@ export async function montarGeometria(peca, versao, completo = false) {
   const { max, min } = modelo.boundingBox;
   const larguraModelo = Math.max(max.x - min.x, max.z - min.z);
   modelo.translate(0, alturaBase - encaixe, 0);
-  return { ...finalizar(mergeGeometries([baseRedonda(peca.base, alturaBase, enfeite), modelo]), larguraModelo - peca.base), partes };
+  const base = peca.tipo === 'lado' ? baseComprida(peca.base, alturaBase) : baseRedonda(peca.base, alturaBase, enfeite);
+  return { ...finalizar(mergeGeometries([base, modelo]), larguraModelo - peca.base), partes };
 }

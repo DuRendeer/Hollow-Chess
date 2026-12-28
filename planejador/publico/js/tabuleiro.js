@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { dente, placa, simples } from './moldura.js';
+import { placa, simples } from './geometria.js';
+import { dente } from './moldura.js';
 
 const alturaCasa = 3;
-const pino = { lado: 10, altura: 2, folga: 0.2 };
+const pino = { raio: 7, altura: 2, folga: 0.25 };
 const blocos = [[0, 3], [3, 5], [5, 8]];
 
 function borda([x1, z1], [x2, z2], tipo) {
@@ -28,9 +29,8 @@ function contornoDoBloco([c1, c2], [l1, l2], casa) {
   return cantos.flatMap((canto, i) => borda(canto, cantos[(i + 1) % 4], tipos[i]));
 }
 
-function furoQuadrado(x, z) {
-  const meio = pino.lado / 2 + pino.folga;
-  return new THREE.Path([[-1, -1], [-1, 1], [1, 1], [1, -1]].map(([a, b]) => new THREE.Vector2(x + a * meio, -z + b * meio)));
+function losango(x, z, raio) {
+  return [[raio, 0], [0, -raio], [-raio, 0], [0, raio]].map(([a, b]) => new THREE.Vector2(x + a, b - z));
 }
 
 export const maiorBloco = (casa) => casa * 3 + dente.comprimento;
@@ -42,7 +42,9 @@ export function montarBase({ casa }, espessura) {
     const contorno = contornoDoBloco(colunas, linhas, casa);
     const furos = [];
     for (let linha = linhas[0]; linha < linhas[1]; linha++) {
-      for (let coluna = colunas[0]; coluna < colunas[1]; coluna++) furos.push(furoQuadrado((coluna - 3.5) * casa, (linha - 3.5) * casa));
+      for (let coluna = colunas[0]; coluna < colunas[1]; coluna++) {
+        furos.push(new THREE.Path(losango((coluna - 3.5) * casa, (linha - 3.5) * casa, pino.raio + pino.folga)));
+      }
     }
     const geometria = mergeGeometries([
       placa(contorno, [], -espessura, fundoDoFuro),
@@ -56,8 +58,8 @@ export function montarCasa({ casa }, comPino) {
   const lado = casa - 0.2;
   const partes = [simples(new THREE.BoxGeometry(lado, alturaCasa, lado).translate(0, alturaCasa / 2, 0))];
   if (comPino) {
-    const altura = pino.altura + 0.4;
-    partes.push(simples(new THREE.BoxGeometry(pino.lado, altura, pino.lado).translate(0, alturaCasa - 0.4 + altura / 2, 0)));
+    const pontos = losango(0, 0, pino.raio).map(({ x, y }) => [x, y]);
+    partes.push(placa(pontos, [], alturaCasa - 0.4, alturaCasa + pino.altura));
   }
   return mergeGeometries(partes);
 }

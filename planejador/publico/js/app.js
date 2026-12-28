@@ -1,4 +1,5 @@
 import { criarCena } from './cena.js';
+import { fundoDoLado } from './geometria.js';
 import { extensaoDe } from './modelos.js';
 import { completarProjeto, espacoDoEnfeite, tamanhoDasPartes } from './moldura.js';
 import { maiorBloco } from './tabuleiro.js';
@@ -18,7 +19,7 @@ const plurais = { bispo: 'o outro bispo', cavalo: 'o outro cavalo', torre: 'a ou
 const coresEtapa = { ideia: '#b9c2c4', modelando: '#e0a100', pronta: '#2b8a3e', impressa: '#1c64b0' };
 const nomesEtapa = { ideia: 'Ideia', modelando: 'Fazendo', pronta: 'Pronta', impressa: 'Impressa' };
 const camposCopiados = ['arquivo', 'modoSvg', 'altura', 'base', 'usarBase', 'alturaBase', 'espessura', 'rotacao', 'giro', 'partesOcultas'];
-const coresDaMoldura = [['mol-cor', 'cor'], ['mol-infeccao', 'corInfeccao'], ['mol-vazio', 'corVazio']];
+const coresDaMoldura = [['mol-cor', 'cor'], ['mol-letras', 'corLetras']];
 const chaveCopia = 'xadrez-nao-salvo';
 const formatosAceitos = ['svg', 'stl', 'glb', 'obj', '3mf'];
 
@@ -211,7 +212,8 @@ function alcanceDe(contorno, giro) {
 function alertasDoEnfeite(medidas) {
   const { fora, dentro } = espacoDoEnfeite(atual, projeto);
   const alertas = [];
-  if (atual.usarBase && atual.base / 2 > fora) alertas.push(`A base não cabe na moldura. Use até ${Math.floor(fora * 2)} mm ou aumente a moldura.`);
+  const meiaBase = atual.tipo === 'lado' ? Math.min(atual.base, fundoDoLado) / 2 : atual.base / 2;
+  if (atual.usarBase && meiaBase > fora) alertas.push(`A base não cabe na moldura. Use até ${Math.floor(fora * 2)} mm ou aumente a moldura.`);
   const passa = alcanceDe(medidas.contorno, atual.giro) - dentro;
   if (passa > 0.1) alertas.push(`Passa ${Math.ceil(passa)} mm por cima das casas.`);
   return alertas;
@@ -393,6 +395,7 @@ function mostrarTabuleiro() {
   $('bloco-moldura').hidden = !moldura.ligada;
   preencher('mol-largura', moldura.largura);
   preencher('mol-espessura', moldura.espessura);
+  preencher('mol-pes', moldura.alturaPes);
   for (const [id, campo] of coresDaMoldura) $(id).value = moldura[campo];
   const { total, maior } = tamanhoDasPartes(projeto);
   $('mol-total').textContent = `Total: ${total.toFixed(0)} × ${total.toFixed(0)} mm, em 8 partes de até ${Math.ceil(maior)} mm.`;
@@ -523,7 +526,7 @@ function ligarEventos() {
     });
   }
 
-  for (const [id, campo] of [['mol-largura', 'largura'], ['mol-espessura', 'espessura']]) {
+  for (const [id, campo] of [['mol-largura', 'largura'], ['mol-espessura', 'espessura'], ['mol-pes', 'alturaPes']]) {
     ligarNumero(id, () => projeto.moldura, campo, atualizarTabuleiro);
   }
   for (const [id, campo] of coresDaMoldura) {
@@ -538,13 +541,8 @@ function ligarEventos() {
     salvar();
     atualizarTabuleiro();
   });
-  $('mol-desenho').addEventListener('click', () => {
-    projeto.moldura.desenho++;
-    salvar();
-    cena.atualizarMoldura();
-  });
   $('exportar-moldura').addEventListener('click', () => {
-    exportarPartes('exportar-moldura', cena.gerarStlMoldura, '8 partes da moldura e o pino dos enfeites.');
+    exportarPartes('exportar-moldura', cena.gerarStlMoldura, '8 partes da moldura, o pé, o apoio do meio e o pino.');
   });
   $('exportar-casas').addEventListener('click', () => {
     exportarPartes('exportar-casas', cena.gerarStlCasas, '9 partes da base, a casa com pino e a casa lisa.');

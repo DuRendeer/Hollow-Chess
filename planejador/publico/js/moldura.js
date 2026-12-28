@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { furo } from './geometria.js';
+import { fundoDoLado, furo, placa, simples, torno } from './geometria.js';
 
 const folga = 0.3;
 const faixaLetras = 12;
+const beirada = { avanco: 10, altura: 3 };
 export const dente = { comprimento: 8, pescoco: 4, cabeca: 6, folga: 0.2 };
 const nomesDosLados = ['lado-branco', 'lado-esquerdo', 'lado-preto', 'lado-direito'];
 const nomesDosCantos = ['canto-h1', 'canto-a1', 'canto-a8', 'canto-h8'];
@@ -43,10 +44,11 @@ function criarEnfeite(tipo, numero) {
 }
 
 export function completarProjeto(projeto) {
-  projeto.moldura ??= {
-    ligada: true, largura: 50, espessura: 12, desenho: 1,
-    cor: '#59656b', corInfeccao: '#f0821e', corVazio: '#111417',
-    enfeites: { id: 3, nome: 'Enfeites', cor: '#8b979c' },
+  projeto.moldura = {
+    ligada: true, largura: 50, espessura: 12, alturaPes: 30,
+    cor: '#1c1f21', corLetras: '#f4f4f2',
+    enfeites: { id: 3, nome: 'Enfeites', cor: '#f4f4f2' },
+    ...projeto.moldura,
   };
   projeto.enfeites ??= [
     ...['a1', 'h1', 'a8', 'h8'].map((numero) => criarEnfeite('canto', numero)),
@@ -61,9 +63,12 @@ function medidasDe({ tabuleiro: { casa }, moldura: { largura, espessura } }) {
 }
 
 export function tamanhoDasPartes(projeto) {
-  const { fora, emenda } = medidasDe(projeto);
-  return { total: fora * 2, maior: Math.max(emenda * 2, fora - emenda + dente.comprimento) };
+  const { dentro, fora, emenda } = medidasDe(projeto);
+  const canto = Math.max(fora - emenda + dente.comprimento, fora - dentro + beirada.avanco);
+  return { total: fora * 2, maior: Math.max(emenda * 2, canto) };
 }
+
+export const alturaDoChao = ({ moldura }) => moldura.espessura + beirada.altura + moldura.alturaPes;
 
 export function espacoDoEnfeite({ tipo }, projeto) {
   const { largura } = projeto.moldura;
@@ -83,25 +88,26 @@ const girar = ([x, z], voltas) => {
   return [x, z];
 };
 
-function contornos(projeto) {
+function contornos(projeto, avanco = 0) {
   const { dentro, fora, meio, emenda } = medidasDe(projeto);
   const { comprimento: c, pescoco: p, cabeca: h, folga: f } = dente;
   const e = emenda - 0.1;
+  const d = dentro - avanco;
   const lado = [
-    [-e, dentro], [e, dentro],
+    [-e, d], [e, d],
     [e, meio - p - f], [e - c - f, meio - h - f], [e - c - f, meio + h + f], [e, meio + p + f],
     [e, fora], [-e, fora],
     [-e, meio + p + f], [-e + c + f, meio + h + f], [-e + c + f, meio - h - f], [-e, meio - p - f],
   ];
   const canto = [
-    [emenda, dentro], [dentro, dentro], [dentro, emenda],
+    [emenda, d], [d, d], [d, emenda],
     [meio - p, emenda], [meio - h, emenda - c], [meio + h, emenda - c], [meio + p, emenda],
     [fora, emenda], [fora, fora], [emenda, fora],
     [emenda, meio + p], [emenda - c, meio + h], [emenda - c, meio - h], [emenda, meio - p],
   ];
   return [0, 1, 2, 3].flatMap((voltas) => [
-    { nome: nomesDosLados[voltas], pontos: lado.map((ponto) => girar(ponto, voltas)) },
-    { nome: nomesDosCantos[voltas], pontos: canto.map((ponto) => girar(ponto, voltas)) },
+    { nome: nomesDosLados[voltas], voltas, tipo: 'lado', pontos: lado.map((ponto) => girar(ponto, voltas)) },
+    { nome: nomesDosCantos[voltas], voltas, tipo: 'canto', pontos: canto.map((ponto) => girar(ponto, voltas)) },
   ]);
 }
 
@@ -125,123 +131,110 @@ function sorteio(semente) {
   };
 }
 
-export function simples(geometria) {
-  const solta = geometria.index ? geometria.toNonIndexed() : geometria;
-  solta.deleteAttribute('uv');
-  return solta;
-}
+const alturaDaBorda = 1.9;
 
-function bolha(x, z, raio, achatada) {
-  return simples(new THREE.SphereGeometry(1, 18, 12).scale(raio, raio * achatada, raio).translate(x, 0, z));
-}
-
-function espinho(x, z, raio, altura, inclinacao, direcao) {
-  const cone = new THREE.ConeGeometry(raio, altura, 12).translate(0, altura / 2 - 1.5, 0);
-  return simples(cone.rotateX(inclinacao).rotateY(direcao).translate(x, 0, z));
-}
-
-function tentaculo(pontos, raioInicial) {
-  const gomos = 12;
-  const aneis = pontos.map(([x, z], i) => {
-    const antes = pontos[Math.max(i - 1, 0)];
-    const depois = pontos[Math.min(i + 1, pontos.length - 1)];
-    const angulo = Math.atan2(depois[1] - antes[1], depois[0] - antes[0]);
-    const raio = raioInicial * (1 - i / (pontos.length - 1)) + 0.7;
-    return Array.from({ length: gomos }, (_, g) => {
-      const volta = (g / gomos) * Math.PI * 2;
-      const normal = [-Math.sin(angulo) * Math.cos(volta), Math.sin(volta), Math.cos(angulo) * Math.cos(volta)];
-      return { ponto: [x + normal[0] * raio, normal[1] * raio, z + normal[2] * raio], normal };
-    });
+function pedra(pontos, altura) {
+  const centro = [0, 1].map((eixo) => pontos.reduce((soma, ponto) => soma + ponto[eixo], 0) / pontos.length);
+  const area = pontos.reduce((soma, [x, z], i) => {
+    const [nx, nz] = pontos[(i + 1) % pontos.length];
+    return soma + x * nz - nx * z;
+  }, 0);
+  const volta = area > 0 ? [...pontos].reverse() : pontos;
+  const menor = volta.map(([x, z]) => {
+    const distancia = Math.hypot(x - centro[0], z - centro[1]);
+    const encolhe = Math.max(1 - 0.6 / distancia, 0.5);
+    return [centro[0] + (x - centro[0]) * encolhe, centro[1] + (z - centro[1]) * encolhe];
   });
+  const aneis = [[volta, -0.6], [volta, altura - 0.5], [menor, altura]].map(([anel, y]) => anel.map(([x, z]) => [x, y, z]));
   const posicoes = [];
-  const normais = [];
-  const por = (...vertices) => vertices.forEach(({ ponto, normal }) => { posicoes.push(...ponto); normais.push(...normal); });
-  for (let i = 0; i < aneis.length - 1; i++) {
-    for (let g = 0; g < gomos; g++) {
-      const s = (g + 1) % gomos;
-      const [a, b, c, d] = [aneis[i][g], aneis[i][s], aneis[i + 1][s], aneis[i + 1][g]];
-      por(a, c, b, a, d, c);
+  for (let i = 0; i < volta.length; i++) {
+    const j = (i + 1) % volta.length;
+    for (let a = 0; a < 2; a++) {
+      const [p, q, r, t] = [aneis[a][i], aneis[a][j], aneis[a + 1][j], aneis[a + 1][i]];
+      posicoes.push(...p, ...q, ...r, ...p, ...r, ...t);
     }
+    posicoes.push(...aneis[2][i], ...aneis[2][j], centro[0], altura, centro[1]);
+    posicoes.push(...aneis[0][j], ...aneis[0][i], centro[0], -0.6, centro[1]);
   }
-  const tampa = (anel, [x, z], virada) => {
-    const centro = { ponto: [x, 0, z], normal: [0, 1, 0] };
-    for (let g = 0; g < gomos; g++) {
-      const [a, b] = [anel[g], anel[(g + 1) % gomos]];
-      if (virada) por(centro, b, a);
-      else por(centro, a, b);
-    }
-  };
-  tampa(aneis[0], pontos[0], false);
-  tampa(aneis.at(-1), pontos.at(-1), true);
   const geometria = new THREE.BufferGeometry();
   geometria.setAttribute('position', new THREE.Float32BufferAttribute(posicoes, 3));
-  geometria.setAttribute('normal', new THREE.Float32BufferAttribute(normais, 3));
+  geometria.computeVertexNormals();
   return geometria;
 }
 
-const usados = (projeto) => projeto.enfeites.filter(({ ligado }) => ligado);
+const retangulo = (u1, u2, v1, v2) => [[u1, v1], [u2, v1], [u2, v2], [u1, v2]];
 
-function enfeitar(projeto, partes) {
-  const { casa, largura, dentro, fora } = medidasDe(projeto);
-  const sortear = sorteio(projeto.moldura.desenho);
-  const reservados = usados(projeto).map((enfeite) => {
-    const { x, z } = posicaoDoEnfeite(enfeite, projeto);
-    return { x, z, raio: Math.max(enfeite.base / 2, 5) + 1.5 };
-  });
+function calcar(projeto, partes) {
+  const { largura, dentro, fora, meio, emenda } = medidasDe(projeto);
+  const sortear = sorteio(5);
+  const vao = 1.4;
+  const reserva = dente.comprimento + dente.folga + 0.6;
+  const larguraDoMeio = dente.cabeca + 1;
+  const fileiras = [
+    { v1: dentro + faixaLetras + 0.4, v2: meio - larguraDoMeio - vao },
+    { v1: meio - larguraDoMeio, v2: meio + larguraDoMeio, doMeio: true },
+    { v1: meio + larguraDoMeio + vao, v2: fora - 4.4 },
+  ];
 
-  const parteDe = (x, z, raio) => {
-    const distancia = Math.max(Math.abs(x), Math.abs(z));
-    if (distancia - raio < dentro + faixaLetras || distancia + raio > fora - 1) return null;
-    if (reservados.some((r) => Math.hypot(x - r.x, z - r.z) < r.raio + raio)) return null;
-    const parte = partes.find(({ pontos }) => contem(pontos, x, z));
-    const inteiro = parte && Array.from({ length: 12 }, (_, i) => (i * Math.PI) / 6)
-      .every((a) => contem(parte.pontos, x + Math.cos(a) * raio, z + Math.sin(a) * raio));
-    return inteiro ? parte : null;
+  const fileira = (por, u1, u2, { v1, v2 }) => {
+    const total = Math.round((u2 - u1) / sortear(17, 23));
+    if (total < 1 || u2 - u1 < 3) return;
+    const cortes = Array.from({ length: total - 1 }, (_, i) => u1 + ((u2 - u1) * (i + 1 + sortear(-0.2, 0.2))) / total);
+    [u1, ...cortes].forEach((inicio, i) => {
+      const fim = i < cortes.length ? cortes[i] - vao : u2;
+      por(retangulo(inicio, fim, v1, v2), sortear(0.9, 1.9));
+    });
   };
 
-  const porBolhas = (x, z) => {
-    const grande = sortear(3.5, Math.min(8, (largura - faixaLetras) / 3));
-    const lista = [[x, z, grande]];
-    for (let i = Math.floor(sortear(3, 8)); i > 0; i--) {
-      const angulo = sortear(0, Math.PI * 2);
-      const distancia = grande * sortear(0.9, 1.9);
-      lista.push([x + Math.cos(angulo) * distancia, z + Math.sin(angulo) * distancia, sortear(1.4, 3.6)]);
+  const roseta = (por, centro, livre) => {
+    const maior = largura / 2 - 1.5;
+    const aneis = Math.max(1, Math.round((maior - livre) / 7));
+    const passo = (maior - livre) / aneis;
+    if (passo < 3) return;
+    for (let a = 0; a < aneis; a++) {
+      const [r1, r2] = [livre + a * passo, livre + (a + 1) * passo - vao];
+      const gomos = Math.max(8, Math.round((Math.PI * (r1 + r2)) / 11));
+      const fresta = vao / r2 / 2;
+      for (let g = 0; g < gomos; g++) {
+        const [de, ate] = [(g / gomos) * Math.PI * 2 + fresta, ((g + 1) / gomos) * Math.PI * 2 - fresta];
+        const arco = (raio, inicio, fim) => [0, 1, 2].map((i) => inicio + ((fim - inicio) * i) / 2)
+          .map((angulo) => [centro + Math.cos(angulo) * raio, centro + Math.sin(angulo) * raio]);
+        por([...arco(r1, de, ate), ...arco(r2, ate, de)], sortear(0.9, 1.9));
+      }
     }
-    for (const [bx, bz, raio] of lista) parteDe(bx, bz, raio)?.infeccao.push(bolha(bx, bz, raio, sortear(0.65, 0.95)));
   };
 
-  const porTentaculo = (x, z) => {
-    const raio = sortear(2.6, 5);
-    const total = Math.floor(sortear(20, 40));
-    const sentido = sortear() < 0.5 ? -1 : 1;
-    let angulo = sortear(0, Math.PI * 2);
-    const parte = parteDe(x, z, raio + 0.7);
-    const pontos = [];
-    for (let i = 0; parte && i < total && parteDe(x, z, raio * (1 - i / total) + 0.8) === parte; i++) {
-      pontos.push([x, z]);
-      angulo += sentido * (0.02 + 0.42 * (i / total) ** 2);
-      x += Math.cos(angulo) * 2.2;
-      z += Math.sin(angulo) * 2.2;
+  for (const { nome, voltas, tipo, relevo } of partes) {
+    const por = (pontos, altura) => relevo.push(pedra(pontos.map((ponto) => girar(ponto, voltas)), altura));
+    const enfeite = projeto.enfeites.find(({ numero }) => nome === nomeDoLugar(numero));
+    if (tipo === 'lado') {
+      const e = emenda - 0.6;
+      const livre = enfeite.ligado ? enfeite.base / 2 + 1.5 : 0;
+      for (const linha of fileiras) {
+        const fim = linha.doMeio ? emenda - reserva : e;
+        if (livre) {
+          fileira(por, -fim, -livre, linha);
+          fileira(por, livre, fim, linha);
+        } else fileira(por, -fim, fim, linha);
+      }
+      por(retangulo(-e, e, fora - 3.4, fora - 0.4), alturaDaBorda);
+      continue;
     }
-    if (pontos.length < 10) return false;
-    parte.vazio.push(tentaculo(pontos, raio * Math.min(1, pontos.length / 16)));
-    return true;
-  };
-
-  const porEspinho = (x, z) => {
-    const raio = sortear(1.6, 2.8);
-    const altura = sortear(6, 12);
-    parteDe(x, z, raio + 3)?.vazio.push(espinho(x, z, raio, altura, sortear(0, 0.35), sortear(0, Math.PI * 2)));
-  };
-
-  const vezes = Math.round((8 * dentro * (largura - faixaLetras)) / 330);
-  for (let i = 0; i < vezes; i++) {
-    const [x, z] = girar([sortear(-fora, fora), sortear(dentro + faixaLetras, fora)], Math.floor(sortear(0, 4)));
-    if (sortear() < 0.5 + z / (casa * 3)) porBolhas(x, z);
-    else if (sortear() < 0.25) porEspinho(x, z);
-    else for (let tentativa = 0; tentativa < 8 && !porTentaculo(x, z); tentativa++);
+    const inicio = emenda + 0.5;
+    const espelhos = [(pontos) => pontos, (pontos) => pontos.map(([u, v]) => [v, u])];
+    for (const espelho of espelhos) {
+      const deste = (pontos, altura) => por(espelho(pontos), altura);
+      for (const linha of fileiras) fileira(deste, linha.doMeio ? inicio + 0.5 : inicio, dentro - 0.5, linha);
+      const { comprimento: c, pescoco: p, cabeca: h } = dente;
+      deste([[emenda - 0.2, meio - p + 0.4], [emenda - c + 0.6, meio - h + 0.8], [emenda - c + 0.6, meio + h - 0.8], [emenda - 0.2, meio + p - 0.4]], 1.4);
+    }
+    por(retangulo(inicio, fora - 0.4, fora - 3.4, fora - 0.4), alturaDaBorda);
+    por(retangulo(fora - 3.4, fora - 0.4, inicio, fora - 3.4 - vao), alturaDaBorda);
+    roseta(por, meio, enfeite.ligado ? enfeite.base / 2 + 1 : 5);
   }
 }
+
+const nomeDoLugar = (numero) => (numero.length === 2 ? `canto-${numero}` : `lado-${numero}`);
 
 function traco([x1, y1], [x2, y2]) {
   const raio = 0.65;
@@ -249,7 +242,7 @@ function traco([x1, y1], [x2, y2]) {
   const forma = new THREE.Shape()
     .absarc(x2, y2, raio, angulo - Math.PI / 2, angulo + Math.PI / 2, false)
     .absarc(x1, y1, raio, angulo + Math.PI / 2, angulo + Math.PI * 1.5, false);
-  return simples(new THREE.ExtrudeGeometry(forma, { depth: 1.3, bevelEnabled: false, curveSegments: 5 }));
+  return simples(new THREE.ExtrudeGeometry(forma, { depth: 3.2, bevelEnabled: false, curveSegments: 5 }));
 }
 
 function escrever(projeto, partes) {
@@ -269,29 +262,42 @@ function escrever(projeto, partes) {
   }
 }
 
-export function placa(pontos, furos, de, ate) {
-  const forma = new THREE.Shape(pontos.map(([x, z]) => new THREE.Vector2(x, -z)));
-  forma.holes = furos;
-  const bloco = new THREE.ExtrudeGeometry(forma, { depth: ate - de, bevelEnabled: false, curveSegments: 24 });
-  return simples(bloco.rotateX(-Math.PI / 2).translate(0, de, 0));
+export function posicoesDosPes(projeto) {
+  const { meio } = medidasDe(projeto);
+  return ['a1', 'h1', 'a8', 'h8'].map((numero) => new THREE.Vector3(lugares[numero][0] * meio, 0, lugares[numero][1] * meio));
 }
 
 export function montarMoldura(projeto) {
   const { espessura } = projeto.moldura;
-  const partes = contornos(projeto).map((parte) => ({ ...parte, corpo: [], letras: [], infeccao: [], vazio: [] }));
-  const furos = usados(projeto).filter(({ usarBase }) => usarBase).map((enfeite) => posicaoDoEnfeite(enfeite, projeto));
-  for (const { pontos, corpo } of partes) {
-    const meus = furos.filter(({ x, z }) => contem(pontos, x, z))
-      .map(({ x, z }) => new THREE.Path().absarc(x, -z, furo.raio, 0, Math.PI * 2, true));
-    if (!meus.length) corpo.push(placa(pontos, [], -espessura, 0));
-    else corpo.push(placa(pontos, [], -espessura, -furo.naMoldura), placa(pontos, meus, -furo.naMoldura - 0.4, 0));
-  }
-  escrever(projeto, partes);
-  enfeitar(projeto, partes);
-  return partes.map(({ nome, corpo, letras, infeccao, vazio }) => {
-    const juntar = (lista) => (lista.length ? mergeGeometries(lista) : null);
-    return { nome, corpo: juntar(corpo), letras: juntar(letras), infeccao: juntar(infeccao), vazio: juntar(vazio) };
+  const deBaixo = contornos(projeto, beirada.avanco);
+  const partes = contornos(projeto).map((parte) => ({ ...parte, corpo: [], relevo: [], letras: [] }));
+  const circulo = ({ x, z }) => new THREE.Path().absarc(x, -z, furo.raio, 0, Math.PI * 2, true);
+  const dosEnfeites = projeto.enfeites.filter(({ ligado, usarBase }) => ligado && usarBase)
+    .map((enfeite) => posicaoDoEnfeite(enfeite, projeto));
+  const dosPes = posicoesDosPes(projeto);
+  const fundo = -espessura - beirada.altura;
+
+  partes.forEach(({ pontos, corpo }, i) => {
+    const meus = (furos) => furos.filter(({ x, z }) => contem(pontos, x, z)).map(circulo);
+    const [emCima, embaixo] = [meus(dosEnfeites), meus(dosPes)];
+    const topoDoPe = fundo + furo.naMoldura;
+    corpo.push(placa(deBaixo[i].pontos, embaixo, fundo, -espessura));
+    corpo.push(placa(pontos, embaixo, -espessura - 0.4, embaixo.length ? topoDoPe : -furo.naMoldura));
+    if (embaixo.length) corpo.push(placa(pontos, [], topoDoPe - 0.4, -furo.naMoldura));
+    corpo.push(placa(pontos, emCima, -furo.naMoldura - 0.4, 0));
   });
+  calcar(projeto, partes);
+  escrever(projeto, partes);
+  return partes.map(({ nome, corpo, relevo, letras }) => (
+    { nome, corpo: mergeGeometries(corpo), relevo: mergeGeometries(relevo), letras: mergeGeometries(letras) }
+  ));
+}
+
+export function montarPe({ moldura }, doMeio = false) {
+  const altura = moldura.alturaPes + (doMeio ? beirada.altura : 0);
+  const perfil = [[13, 0], [15, 1.2], [20.5, 7], [21, 9], [20, 11], [13, altura - 7], [18, altura - 2], [18, altura]];
+  const topo = doMeio ? [[0, altura]] : [[furo.raio, altura], [furo.raio, altura - furo.naBase], [0, altura - furo.naBase]];
+  return torno([[0, 0], ...perfil, ...topo], 72);
 }
 
 export const pino = () => simples(new THREE.CylinderGeometry(furo.raio - 0.2, furo.raio - 0.2, furo.naBase + furo.naMoldura - 0.4, 32));

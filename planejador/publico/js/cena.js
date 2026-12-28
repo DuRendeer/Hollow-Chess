@@ -1,15 +1,17 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { STLExporter } from 'three/addons/exporters/STLExporter.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { montarGeometria } from './geometria.js';
-import { montarMoldura, pino, posicaoDoEnfeite } from './moldura.js';
+import { alturaDoChao, montarMoldura, montarPe, pino, posicaoDoEnfeite, posicoesDosPes } from './moldura.js';
 import { montarBase, montarCasa } from './tabuleiro.js';
 
 const corFundo = '#dfe3e4';
 const corDestaque = '#e8590c';
 const espessuraPadrao = 12;
-const camadas = ['corpo', 'letras', 'infeccao', 'vazio'];
+const camadas = ['corpo', 'relevo', 'letras'];
+
+const suavizar = (geometria) => toCreasedNormals(geometria, Math.PI / 4);
 
 function texturaTexto(texto, { cor, fundo, tamanho = 64 }) {
   const tela = document.createElement('canvas');
@@ -94,18 +96,15 @@ export function criarCena(area, { aoSelecionar, aoAbrir }) {
 
   const materiais = {
     corpo: new THREE.MeshStandardMaterial({ roughness: 0.8 }),
+    relevo: new THREE.MeshStandardMaterial({ roughness: 0.55 }),
     letras: new THREE.MeshStandardMaterial({ roughness: 0.7 }),
-    infeccao: new THREE.MeshStandardMaterial({ roughness: 0.28, emissiveIntensity: 0.3 }),
-    vazio: new THREE.MeshStandardMaterial({ roughness: 0.35 }),
   };
 
   function pintarMoldura() {
-    const { cor, corInfeccao, corVazio } = projeto.moldura;
+    const { cor, corLetras } = projeto.moldura;
     materiais.corpo.color.set(cor);
-    materiais.letras.color.set(cor).lerp(new THREE.Color('#ffffff'), 0.65);
-    materiais.infeccao.color.set(corInfeccao);
-    materiais.infeccao.emissive.set(corInfeccao);
-    materiais.vazio.color.set(corVazio);
+    materiais.relevo.color.set(cor).lerp(new THREE.Color('#ffffff'), 0.035);
+    materiais.letras.color.set(corLetras);
   }
 
   function desenharMoldura() {
@@ -113,15 +112,20 @@ export function criarCena(area, { aoSelecionar, aoAbrir }) {
     grupoMoldura.clear();
     if (!projeto.moldura.ligada) return;
     pintarMoldura();
+    const por = (geometria, material, x = 0, y = 0, z = 0) => {
+      const malha = new THREE.Mesh(geometria, material);
+      malha.position.set(x, y, z);
+      malha.castShadow = true;
+      malha.receiveShadow = true;
+      grupoMoldura.add(malha);
+    };
     for (const parte of montarMoldura(projeto)) {
-      for (const camada of camadas) {
-        if (!parte[camada]) continue;
-        const malha = new THREE.Mesh(parte[camada], materiais[camada]);
-        malha.castShadow = true;
-        malha.receiveShadow = true;
-        grupoMoldura.add(malha);
-      }
+      for (const camada of camadas) por(parte[camada], materiais[camada]);
     }
+    const chaoDaMesa = -alturaDoChao(projeto);
+    const pe = suavizar(montarPe(projeto));
+    for (const { x, z } of posicoesDosPes(projeto)) por(pe, materiais.corpo, x, chaoDaMesa, z);
+    por(suavizar(montarPe(projeto, true)), materiais.corpo, 0, chaoDaMesa, 0);
   }
 
   function posicaoDe(peca) {
@@ -233,12 +237,12 @@ export function criarCena(area, { aoSelecionar, aoAbrir }) {
     grupoTabuleiro.visible = !isolada;
     grupoMoldura.visible = !isolada;
     grade.visible = isolada;
-    chao.position.y = isolada ? -0.3 : -espessura() - 0.1;
+    chao.position.y = isolada ? -0.3 : -(projeto.moldura.ligada ? alturaDoChao(projeto) : espessuraPadrao) - 0.1;
 
     const item = itens.get(selecionada);
     destaque.visible = Boolean(item?.grupo.visible) && !isolada;
     if (item) {
-      const raio = item.peca.time === 3 ? item.peca.base / 2 + 3 : projeto.tabuleiro.casa * 0.47;
+      const raio = item.peca.time === 3 ? Math.min(item.peca.base / 2, 19) + 3 : projeto.tabuleiro.casa * 0.47;
       destaque.scale.set(raio, 1, raio);
       destaque.position.copy(posicaoDe(item.peca)).setY(0.3);
     }
@@ -338,10 +342,15 @@ export function criarCena(area, { aoSelecionar, aoAbrir }) {
 
   function gerarStlMoldura() {
     const partes = montarMoldura(projeto).map((parte) => {
-      const inteira = mergeGeometries(camadas.map((camada) => parte[camada]).filter(Boolean));
+      const inteira = mergeGeometries(camadas.map((camada) => parte[camada]));
       return { nome: `moldura-${parte.nome}`, arquivo: paraStl(inteira.center()) };
     });
-    return [...partes, { nome: 'moldura-pino', arquivo: paraStl(pino()) }];
+    return [
+      ...partes,
+      { nome: 'moldura-pe', arquivo: paraStl(montarPe(projeto)) },
+      { nome: 'moldura-apoio-do-meio', arquivo: paraStl(montarPe(projeto, true)) },
+      { nome: 'moldura-pino', arquivo: paraStl(pino()) },
+    ];
   }
 
   function gerarStlCasas() {
