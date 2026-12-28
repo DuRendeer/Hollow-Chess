@@ -26,7 +26,7 @@
       "nome": "Mestre das almas",
       "ideia": "",
       "etapa": "modelando",
-      "arquivo": null,
+      "arquivo": "hollow_knight_63_-_soul_master.glb",
       "modoSvg": "placa",
       "altura": 55,
       "base": 33,
@@ -38,7 +38,37 @@
         "y": 0,
         "z": 0
       },
-      "giro": 0
+      "giro": 0,
+      "partesOcultas": [
+        "Floor",
+        "Orb003",
+        "Orb004",
+        "Orb005",
+        "Raindrop",
+        "Raindrop001",
+        "Raindrop002",
+        "Raindrop003",
+        "Raindrop004",
+        "Raindrop005",
+        "Raindrop006",
+        "Raindrop007",
+        "Raindrop008",
+        "Raindrop009",
+        "Raindrop010",
+        "Raindrop011",
+        "Raindrop012",
+        "Raindrop013",
+        "Raindrop014",
+        "Raindrop015",
+        "Raindrop016",
+        "Raindrop017",
+        "Raindrop018",
+        "Raindrop019",
+        "Raindrop020",
+        "Raindrop021",
+        "Raindrop022",
+        "Raindrop023"
+      ]
     },
     {
       "id": "time1-cavalo1",
@@ -49,7 +79,7 @@
       "nome": "receptaculo infectado",
       "ideia": "",
       "etapa": "modelando",
-      "arquivo": null,
+      "arquivo": "hollow_knight_107_-_broken_vessel.glb",
       "modoSvg": "placa",
       "altura": 62,
       "base": 33,
@@ -61,7 +91,10 @@
         "y": 0,
         "z": 0
       },
-      "giro": 0
+      "giro": 0,
+      "partesOcultas": [
+        "Floor"
+      ]
     },
     {
       "id": "time1-bispo1",
@@ -71,8 +104,8 @@
       "casa": "c1",
       "nome": "Colecionador",
       "ideia": "",
-      "etapa": "ideia",
-      "arquivo": null,
+      "etapa": "modelando",
+      "arquivo": "hollow_knight_70_-_the_collector.glb",
       "modoSvg": "placa",
       "altura": 70,
       "base": 33,
@@ -84,7 +117,18 @@
         "y": 0,
         "z": 0
       },
-      "giro": 0
+      "giro": 0,
+      "partesOcultas": [
+        "Lamps",
+        "jar",
+        "jar001",
+        "jar002",
+        "Baldur",
+        "Vengefly",
+        "Body011",
+        "Floor001",
+        "Floor370"
+      ]
     },
     {
       "id": "time1-dama1",
@@ -95,7 +139,7 @@
       "nome": "Radiancia",
       "ideia": "",
       "etapa": "modelando",
-      "arquivo": null,
+      "arquivo": "hollow_knight_163_-_the_radiance.glb",
       "modoSvg": "placa",
       "altura": 85,
       "base": 36,
@@ -107,7 +151,53 @@
         "y": 0,
         "z": 0
       },
-      "giro": 0
+      "giro": 0,
+      "partesOcultas": [
+        "Floor",
+        "Floor001",
+        "Floor002",
+        "Floor003",
+        "Floor004",
+        "Floor005",
+        "Sphere",
+        "Sphere001",
+        "Sphere002",
+        "Sphere003",
+        "Sphere005",
+        "Sphere006",
+        "Sphere007",
+        "Sphere008",
+        "Sphere009",
+        "Floor006",
+        "Floor007",
+        "Floor008",
+        "Floor009",
+        "Floor010",
+        "Floor011",
+        "Floor012",
+        "Floor013",
+        "Floor014",
+        "Floor015",
+        "Floor016",
+        "Floor017",
+        "Floor018",
+        "Floor019",
+        "Floor020",
+        "Sphere010",
+        "Sphere011",
+        "Sphere012",
+        "Sphere013",
+        "Floor021",
+        "Sphere014",
+        "Sphere015",
+        "Sphere016",
+        "Sphere017",
+        "Sphere018",
+        "Sphere019",
+        "Sphere020",
+        "Sphere021",
+        "Mball008"
+      ]
     },
     {
       "id": "time1-rei1",
@@ -118,7 +208,7 @@
       "nome": "Hollow Kgnith",
       "ideia": "",
       "etapa": "modelando",
-      "arquivo": null,
+      "arquivo": "hollow_knight_161_-_the_hollow_knight.glb",
       "modoSvg": "placa",
       "altura": 95,
       "base": 38,
@@ -130,7 +220,40 @@
         "y": 0,
         "z": 0
       },
-      "giro": 0
+      "giro": 0,
+      "partesOcultas": [
+        "Floor",
+        "Chain5",
+        "Chain1",
+        "Chain2",
+        "Chain3",
+        "Chain4",
+        "ChainBase001",
+        "ChainBase002",
+        "ChainBase003",
+        "ChainBase004",
+        "ChainBase005",
+        "ChainBase006",
+        "ChainBase007",
+        "ChainBase008",
+        "ChainBase",
+        "Chain4001",
+        "Chain4002",
+        "Chain4017",
+        "Chain4018",
+        "Chain4003",
+        "Chain4004",
+        "Chain4005",
+        "Chain4006",
+        "Chain4007",
+        "Chain4008",
+        "Chain4009",
+        "Chain4010",
+        "Chain4011",
+        "Chain4012",
+        "Chain4013",
+        "Chain4014"
+      ]
     },
     {
       "id": "time1-bispo2",
@@ -140,7 +263,7 @@
       "casa": "f1",
       "nome": "Nosk",
       "ideia": "",
-      "etapa": "ideia",
+      "etapa": "modelando",
       "arquivo": null,
       "modoSvg": "placa",
       "altura": 70,
@@ -153,7 +276,36 @@
         "y": 0,
         "z": 0
       },
-      "giro": 0
+      "giro": 0,
+      "partesOcultas": [
+        "Floor",
+        "CloakRipped",
+        "LittleCore",
+        "BodyLittleNosk",
+        "Neck",
+        "BodyFinal",
+        "Legs",
+        "LegsFinal",
+        "Tail",
+        "LegsRaised",
+        "HangingVesselCurled",
+        "HangingDirtcarver",
+        "Sphere",
+        "Body",
+        "HangingVesselCurly",
+        "HangingDirtcarver001",
+        "Tail001",
+        "Tail002",
+        "Tail003",
+        "Tail004",
+        "HangingVesselSpiked",
+        "HangingDirtcarver002",
+        "Body001",
+        "HangingVesselSpiked001",
+        "HangingVesselSpiked002",
+        "HangingVesselSpiked003",
+        "HangingVesselSpiked004"
+      ]
     },
     {
       "id": "time1-cavalo2",
@@ -164,7 +316,7 @@
       "nome": "receptaculo infectado",
       "ideia": "",
       "etapa": "modelando",
-      "arquivo": null,
+      "arquivo": "hollow_knight_107_-_broken_vessel.glb",
       "modoSvg": "placa",
       "altura": 62,
       "base": 33,
@@ -176,7 +328,10 @@
         "y": 0,
         "z": 0
       },
-      "giro": 0
+      "giro": 0,
+      "partesOcultas": [
+        "Floor"
+      ]
     },
     {
       "id": "time1-torre2",
@@ -186,8 +341,8 @@
       "casa": "h1",
       "nome": "Mestre das almas",
       "ideia": "",
-      "etapa": "ideia",
-      "arquivo": null,
+      "etapa": "modelando",
+      "arquivo": "hollow_knight_63_-_soul_master.glb",
       "modoSvg": "placa",
       "altura": 55,
       "base": 33,
@@ -199,7 +354,37 @@
         "y": 0,
         "z": 0
       },
-      "giro": 0
+      "giro": 0,
+      "partesOcultas": [
+        "Floor",
+        "Orb003",
+        "Orb004",
+        "Orb005",
+        "Raindrop",
+        "Raindrop001",
+        "Raindrop002",
+        "Raindrop003",
+        "Raindrop004",
+        "Raindrop005",
+        "Raindrop006",
+        "Raindrop007",
+        "Raindrop008",
+        "Raindrop009",
+        "Raindrop010",
+        "Raindrop011",
+        "Raindrop012",
+        "Raindrop013",
+        "Raindrop014",
+        "Raindrop015",
+        "Raindrop016",
+        "Raindrop017",
+        "Raindrop018",
+        "Raindrop019",
+        "Raindrop020",
+        "Raindrop021",
+        "Raindrop022",
+        "Raindrop023"
+      ]
     },
     {
       "id": "time1-peao1",
@@ -209,8 +394,8 @@
       "casa": "a2",
       "nome": "Carcaça Chifruda",
       "ideia": "",
-      "etapa": "ideia",
-      "arquivo": null,
+      "etapa": "modelando",
+      "arquivo": "hollow_knight_12_-_husk_hornhead.glb",
       "modoSvg": "placa",
       "altura": 48,
       "base": 28,
@@ -222,7 +407,10 @@
         "y": 0,
         "z": 0
       },
-      "giro": 0
+      "giro": 0,
+      "partesOcultas": [
+        "Floor"
+      ]
     },
     {
       "id": "time1-peao2",
@@ -232,8 +420,8 @@
       "casa": "b2",
       "nome": "Carcaça Saltadora",
       "ideia": "",
-      "etapa": "ideia",
-      "arquivo": null,
+      "etapa": "modelando",
+      "arquivo": "hollow_knight_13_-_leaping_husk.glb",
       "modoSvg": "placa",
       "altura": 48,
       "base": 28,
@@ -245,7 +433,10 @@
         "y": 0,
         "z": 0
       },
-      "giro": 0
+      "giro": 0,
+      "partesOcultas": [
+        "Floor"
+      ]
     },
     {
       "id": "time1-peao3",
@@ -301,8 +492,8 @@
       "casa": "e2",
       "nome": "Carcaça Saltadora",
       "ideia": "",
-      "etapa": "ideia",
-      "arquivo": null,
+      "etapa": "modelando",
+      "arquivo": "hollow_knight_13_-_leaping_husk.glb",
       "modoSvg": "placa",
       "altura": 48,
       "base": 28,
@@ -314,7 +505,10 @@
         "y": 0,
         "z": 0
       },
-      "giro": 0
+      "giro": 0,
+      "partesOcultas": [
+        "Floor"
+      ]
     },
     {
       "id": "time1-peao6",
@@ -347,8 +541,8 @@
       "casa": "g2",
       "nome": "Carcaça Chifruda",
       "ideia": "",
-      "etapa": "ideia",
-      "arquivo": null,
+      "etapa": "modelando",
+      "arquivo": "hollow_knight_12_-_husk_hornhead.glb",
       "modoSvg": "placa",
       "altura": 48,
       "base": 28,
@@ -360,7 +554,10 @@
         "y": 0,
         "z": 0
       },
-      "giro": 0
+      "giro": 0,
+      "partesOcultas": [
+        "Floor"
+      ]
     },
     {
       "id": "time1-peao8",
@@ -757,5 +954,5 @@
       "giro": 0
     }
   ],
-  "editadoEm": 1798470797950
+  "editadoEm": 1798471969736
 }
