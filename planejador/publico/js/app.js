@@ -18,7 +18,7 @@ const tipos = {
 const plurais = { bispo: 'o outro bispo', cavalo: 'o outro cavalo', torre: 'a outra torre', peao: 'os outros peões', canto: 'os outros cantos', lado: 'os outros lados' };
 const coresEtapa = { ideia: '#b9c2c4', modelando: '#e0a100', pronta: '#2b8a3e', impressa: '#1c64b0' };
 const nomesEtapa = { ideia: 'Ideia', modelando: 'Fazendo', pronta: 'Pronta', impressa: 'Impressa' };
-const camposCopiados = ['arquivo', 'modoSvg', 'altura', 'base', 'usarBase', 'alturaBase', 'espessura', 'rotacao', 'giro', 'partesOcultas'];
+const camposCopiados = ['arquivo', 'modoSvg', 'altura', 'base', 'usarBase', 'alturaBase', 'espessura', 'rotacao', 'giro', 'moverX', 'moverZ', 'partesOcultas'];
 const coresDaMoldura = [['mol-cor', 'cor'], ['mol-letras', 'corLetras']];
 const chaveCopia = 'xadrez-nao-salvo';
 const formatosAceitos = ['svg', 'stl', 'glb', 'obj', '3mf'];
@@ -167,7 +167,7 @@ function mostrarPainel() {
   const time = grupoDe(atual.time);
   $('peca-titulo').textContent = tituloDe(atual);
   $('peca-local').textContent = `${time.nome || `Time ${time.id}`}, ${ehEnfeite(atual) ? 'na moldura' : `casa ${atual.casa}`}`;
-  for (const campo of ['nome', 'ideia', 'altura', 'base', 'alturaBase', 'espessura', 'giro']) preencher(campo, atual[campo]);
+  for (const campo of ['nome', 'ideia', 'altura', 'base', 'alturaBase', 'espessura', 'giro', 'moverX', 'moverZ']) preencher(campo, atual[campo]);
   $('giro-valor').textContent = `${atual.giro}°`;
   $('usarBase').checked = atual.usarBase;
   $('bloco-ligado').hidden = !ehEnfeite(atual);
@@ -180,6 +180,7 @@ function mostrarPainel() {
   const temBase = !atual.arquivo || atual.usarBase;
   $('bloco-svg').hidden = !ehSvg;
   $('bloco-rotacao').hidden = !atual.arquivo || ehSvg;
+  $('bloco-mover').hidden = !atual.arquivo || !atual.usarBase;
   $('bloco-usar-base').hidden = !atual.arquivo;
   document.querySelector('[data-bloco=base]').hidden = !temBase;
   document.querySelector('[data-bloco=alturaBase]').hidden = !atual.arquivo || !atual.usarBase || ehEnfeite(atual);
@@ -485,7 +486,7 @@ function ligarEventos() {
     redesenharPeca(atual);
   });
 
-  for (const campo of ['altura', 'base', 'alturaBase', 'espessura']) {
+  for (const campo of ['altura', 'base', 'alturaBase', 'espessura', 'moverX', 'moverZ']) {
     ligarNumero(campo, () => atual, campo, () => {
       redesenharPeca(atual);
       if (campo === 'base' && ehEnfeite(atual)) cena.atualizarMoldura();

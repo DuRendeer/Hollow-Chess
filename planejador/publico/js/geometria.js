@@ -289,7 +289,7 @@ export async function montarGeometria(peca, versao, completo = false) {
   modelo.computeBoundingBox();
   const { max, min } = modelo.boundingBox;
   const larguraModelo = Math.max(max.x - min.x, max.z - min.z);
-  modelo.translate(0, alturaBase - encaixe, 0);
+  modelo.translate(peca.moverX, alturaBase - encaixe, peca.moverZ);
   const base = peca.tipo === 'lado' ? baseComprida(peca.base, alturaBase) : baseRedonda(peca.base, alturaBase, enfeite);
   return { ...finalizar(mergeGeometries([base, modelo]), larguraModelo - peca.base), partes };
 }

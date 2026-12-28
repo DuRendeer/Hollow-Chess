@@ -54,6 +54,10 @@ export function completarProjeto(projeto) {
     ...['a1', 'h1', 'a8', 'h8'].map((numero) => criarEnfeite('canto', numero)),
     ...['branco', 'preto', 'esquerdo', 'direito'].map((numero) => criarEnfeite('lado', numero)),
   ];
+  for (const peca of [...projeto.pecas, ...projeto.enfeites]) {
+    peca.moverX ??= 0;
+    peca.moverZ ??= 0;
+  }
   return projeto;
 }
 
