@@ -1,5 +1,6 @@
 import { Chess } from 'chess.js';
 import { criarCena } from './cena.js';
+import { criarInicio } from './inicio.js';
 import { criarMusica } from './musica.js';
 
 const $ = (id) => document.getElementById(id);
@@ -8,32 +9,63 @@ const nomesDasCores = { w: 'brancas', b: 'pretas' };
 const contraria = { w: 'b', b: 'w' };
 
 const partida = new Chess();
-let ajustes = { times: { w: 1, b: 2 }, cores: { w: '#ffffff', b: '#000000' }, virar: false, menu: true, opcoes: true, musica: true, volume: 40 };
+let ajustes = { times: { w: 1, b: 2 }, cores: { w: '#ffffff', b: '#000000' }, virar: false, menu: true, opcoes: true, musica: true, volume: 40, nome: '', id: crypto.randomUUID() };
 let selecionada = null;
 let avisado = false;
 let esperaAviso;
+let noInicio = true;
+let jogadasLocais = [];
+let convite = null;
+let mesa = null;
+let pedidoRecebido = null;
 
 const musica = criarMusica($('som'), '/musica.m4a');
 const cena = await criarCena($('cena'), tocar);
 
-function carregar() {
-  const [um, dois] = cena.dados.times;
-  ajustes.cores = { w: um.cor, b: dois.cor };
+function lerSalvo(chave) {
   try {
-    const salvo = JSON.parse(localStorage.getItem('xadrez'));
-    if (!salvo) return;
-    ajustes = { ...ajustes, ...salvo.ajustes };
-    salvo.jogadas.forEach((jogada) => partida.move(jogada));
+    return JSON.parse(localStorage.getItem(chave));
   } catch {
-    partida.reset();
+    return null;
   }
 }
 
-function salvar() {
-  localStorage.setItem('xadrez', JSON.stringify({ ajustes, jogadas: partida.history() }));
+function refazer(jogadas) {
+  const teste = new Chess();
+  jogadas.forEach((jogada) => teste.move(jogada));
+  return teste;
 }
 
-const timeDe = (cor) => cena.dados.times[ajustes.times[cor] - 1].nome;
+function emAndamento(jogadas) {
+  try {
+    return jogadas.length > 0 && !refazer(jogadas).isGameOver();
+  } catch {
+    return false;
+  }
+}
+
+function carregar() {
+  const [um, dois] = cena.dados.times;
+  ajustes.cores = { w: um.cor, b: dois.cor };
+  const salvo = lerSalvo('xadrez');
+  if (!salvo) return;
+  ajustes = { ...ajustes, ...salvo.ajustes };
+  if (emAndamento(salvo.jogadas)) jogadasLocais = salvo.jogadas;
+}
+
+function salvar() {
+  if (mesa && !mesa.acabou) {
+    const { dono, codigo, endereco, cor, times } = mesa;
+    localStorage.setItem('xadrez-rede', JSON.stringify({ dono, codigo, endereco, cor, times, jogadas: partida.history() }));
+  } else if (!mesa && !noInicio) {
+    jogadasLocais = partida.history();
+  }
+  localStorage.setItem('xadrez', JSON.stringify({ ajustes, jogadas: jogadasLocais }));
+}
+
+const timesDaMesa = () => mesa?.times ?? ajustes.times;
+const nomeDoTime = (numero) => cena.dados.times[numero - 1].nome;
+const timeDe = (cor) => nomeDoTime(timesDaMesa()[cor]);
 
 function estadoAtual() {
   const pecas = new Map();
@@ -95,8 +127,9 @@ function mostrarMenus() {
     $(id).dataset.aberto = aberto;
     $(id).inert = !aberto;
   };
-  mostrar('menu', ajustes.menu);
-  mostrar('abrir-menu', !ajustes.menu);
+  mostrar('menu', ajustes.menu && !noInicio);
+  mostrar('abrir-menu', !ajustes.menu && !noInicio);
+  mostrar('barra', !noInicio);
   mostrar('opcoes', ajustes.opcoes);
   $('alternar-opcoes').textContent = ajustes.opcoes ? 'Esconder opções' : 'Opções';
   $('alternar-opcoes').setAttribute('aria-expanded', ajustes.opcoes);
@@ -110,6 +143,7 @@ function alternar(qual) {
 
 function mostrarMusica() {
   $('tocar').textContent = ajustes.musica ? 'Pausar' : 'Tocar';
+  $('tocar-inicio').textContent = ajustes.musica ? 'Pausar música' : 'Tocar música';
   $('volume').value = ajustes.volume;
   $('volume').style.setProperty('--cheio', `${ajustes.volume}%`);
   $('volume-valor').textContent = `${ajustes.volume}%`;
@@ -120,18 +154,28 @@ function mostrarPainel() {
   const fim = resultado();
   const vez = partida.turn();
   $('situacao').textContent = fim ? fim[0] : `Vez de ${timeDe(vez)}`;
-  $('detalhe').textContent = fim ? fim[1] : partida.inCheck() ? 'Rei em xeque!' : `Jogam as ${nomesDasCores[vez]}`;
+  const deQuem = !mesa ? `Jogam as ${nomesDasCores[vez]}` : vez === mesa.cor ? 'É a sua vez' : `Esperando ${mesa.nome}`;
+  $('detalhe').textContent = fim ? fim[1] : partida.inCheck() ? `Rei em xeque! ${mesa ? deQuem : ''}` : deQuem;
   $('detalhe').classList.toggle('text-perigo', !fim && partida.inCheck());
   $('vez').textContent = fim ? fim[0] : partida.inCheck() ? `Xeque em ${timeDe(vez)}` : `Vez de ${timeDe(vez)}`;
   for (const cor of 'wb') {
     $(`time-${cor}`).textContent = timeDe(cor);
+    $(`papel-${cor}`).textContent = mesa ? `${mesa.cor === cor ? 'Você' : mesa.nome}, ${nomesDasCores[cor]}` : cor === 'w' ? 'Brancas, começam' : 'Pretas';
     if (document.activeElement !== $(`cor-${cor}`)) $(`cor-${cor}`).value = ajustes.cores[cor];
     $(`linha-${cor}`).setAttribute('aria-current', !fim && vez === cor);
   }
   $('virar-sempre').checked = ajustes.virar;
 
   const jogadas = partida.history();
-  $('desfazer').disabled = !jogadas.length;
+  const parado = Boolean(mesa) && !mesa.ligado;
+  $('desfazer').disabled = parado || (mesa ? !mesa.pedido && !quantasDesfaz(mesa.cor) : !jogadas.length);
+  $('desfazer').textContent = mesa?.pedido ? 'Cancelar pedido' : 'Desfazer';
+  $('nova').disabled = parado || Boolean(mesa && (mesa.pedido || !jogadas.length));
+  $('inverter').hidden = Boolean(mesa);
+  $('linha-virar').hidden = Boolean(mesa);
+  $('ir-inicio').textContent = mesa && !mesa.acabou ? 'Sair da partida' : 'Menu inicial';
+  $('conexao').hidden = !parado;
+  if (parado) $('conexao').textContent = mesa.acabou ?? 'A conexão caiu. Tentando voltar';
   $('sem-jogadas').hidden = Boolean(jogadas.length);
   $('jogadas').replaceChildren(...jogadas.flatMap((jogada, i) => {
     const celula = criar('span', i === jogadas.length - 1 ? 'font-semibold text-osso' : '', notacao(jogada));
@@ -161,14 +205,20 @@ function atualizar(animado = true) {
   cena.mostrar(estadoAtual(), animado);
   marcar();
   mostrarPainel();
+  $('aviso').hidden = true;
   salvar();
-  if (ajustes.virar && !resultado()) cena.virar(partida.turn());
+  rede.gravar();
+  if (ajustes.virar && !mesa && !resultado()) cena.virar(partida.turn());
   const fim = resultado();
   if (!fim) avisado = false;
   else if (!avisado) {
     avisado = true;
     [$('fim-titulo').textContent, $('fim-texto').textContent] = fim;
-    setTimeout(() => { if (resultado()) $('fim').showModal(); }, animado ? 900 : 0);
+    setTimeout(() => {
+      if (!resultado() || noInicio || $('fim').open) return;
+      $('fim').returnValue = '';
+      $('fim').showModal();
+    }, animado ? 900 : 0);
   }
 }
 
@@ -181,14 +231,26 @@ function destinoDoRoque(jogadas, casa) {
 }
 
 function tocar(casas) {
-  if (resultado()) return;
+  if (noInicio || resultado()) return;
+  if (mesa) {
+    if (!mesa.ligado) return;
+    if (mesa.pedido) {
+      avisar(`Espere ${mesa.nome} responder o seu pedido.`);
+      return;
+    }
+    if (partida.turn() !== mesa.cor) {
+      if (casas.some((casa) => partida.get(casa))) avisar(`Agora é a vez de ${mesa.nome}.`);
+      return;
+    }
+  }
   if (selecionada) {
     const jogadas = jogadasDaCasa(selecionada);
     const possivel = (casa) => jogadas.some(({ to }) => to === casa);
     const destino = casas.find(possivel) ?? casas.map((casa) => destinoDoRoque(jogadas, casa)).find(Boolean);
     if (destino) {
       const { promotion } = jogadas.find(({ to }) => to === destino);
-      partida.move({ from: selecionada, to: destino, promotion });
+      const { san } = partida.move({ from: selecionada, to: destino, promotion });
+      if (mesa) rede.enviar({ tipo: 'jogada', numero: partida.history().length, jogada: san });
       selecionada = null;
       atualizar();
       if (promotion) avisar('O peão chegou ao fim e virou rainha.');
@@ -210,15 +272,35 @@ function tocar(casas) {
   marcar();
 }
 
+function perguntar(id, textos) {
+  const janela = $(id);
+  for (const [parte, texto] of Object.entries(textos)) janela.querySelector(`[data-${parte}]`).textContent = texto;
+  janela.returnValue = '';
+  janela.showModal();
+  return new Promise((resolver) => {
+    janela.addEventListener('close', () => resolver(janela.returnValue === 'sim'), { once: true });
+  });
+}
+
+const querReiniciar = () => perguntar('confirmar', {
+  titulo: 'Começar outra partida?', texto: 'As jogadas até aqui serão perdidas.', nao: 'Voltar', sim: 'Começar outra',
+});
+
+function fecharJanelas() {
+  pedidoRecebido = null;
+  document.querySelectorAll('dialog[open]').forEach((janela) => janela.close(''));
+}
+
 function novaPartida() {
   partida.reset();
   selecionada = null;
   atualizar();
-  cena.virar('w');
+  cena.virar(mesa?.cor ?? 'w');
 }
 
-function desfazer() {
-  if (!partida.undo()) return;
+function desfazer(quantas = 1) {
+  if (!partida.history().length) return;
+  for (let i = 0; i < quantas; i++) partida.undo();
   selecionada = null;
   atualizar();
 }
@@ -229,13 +311,270 @@ function inverterTimes() {
   atualizar(false);
 }
 
-$('nova').addEventListener('click', () => {
-  if (partida.history().length && !resultado()) $('confirmar').showModal();
-  else novaPartida();
+function abrirPartida(jogadas, cor) {
+  partida.reset();
+  jogadas.forEach((jogada) => partida.move(jogada));
+  selecionada = null;
+  avisado = false;
+  noInicio = false;
+  fecharJanelas();
+  inicio.fechar();
+  cena.trocarTimes(timesDaMesa());
+  mostrarMenus();
+  cena.irAoJogo(cor ?? (ajustes.virar ? partida.turn() : 'w'));
+  atualizar();
+}
+
+function irAoInicio() {
+  salvar();
+  if (mesa) rede.sair();
+  noInicio = true;
+  mesa = null;
+  convite = null;
+  selecionada = null;
+  partida.reset();
+  if (!emAndamento(jogadasLocais)) jogadasLocais = [];
+  fecharJanelas();
+  $('conexao').hidden = true;
+  $('aviso').hidden = true;
+  cena.trocarTimes(ajustes.times);
+  cena.mostrar(estadoAtual(), true);
+  cena.marcar({});
+  mostrarMenus();
+  cena.irAoInicio();
+  inicio.abrir();
+}
+
+async function sairDaPartida() {
+  if (mesa && !mesa.acabou) {
+    const certeza = resultado() || await perguntar('confirmar', {
+      titulo: 'Sair da partida?', texto: `A partida com ${mesa.nome} acaba para os dois.`, nao: 'Continuar jogando', sim: 'Sair',
+    });
+    if (!certeza || !mesa) return;
+    mesa.acabou = 'Você saiu da partida.';
+    localStorage.removeItem('xadrez-rede');
+  }
+  irAoInicio();
+}
+
+function quantasDesfaz(cor) {
+  const quantas = partida.turn() === cor ? 2 : 1;
+  return partida.history().length >= quantas ? quantas : 0;
+}
+
+function pedir(oque) {
+  if (!mesa.ligado || mesa.pedido || pedidoRecebido) return;
+  mesa.pedido = oque;
+  selecionada = null;
+  marcar();
+  mostrarPainel();
+  rede.enviar({ tipo: 'pedir', oque, total: partida.history().length });
+  avisar(`Pedido enviado. Espere ${mesa.nome} responder.`);
+}
+
+function aplicarPedido(oque, cor) {
+  mesa.pedido = null;
+  fecharJanelas();
+  if (oque === 'reiniciar') novaPartida();
+  else desfazer(quantasDesfaz(cor));
+}
+
+function mandarEstado() {
+  rede.enviar({ tipo: 'estado', jogadas: partida.history(), cor: contraria[mesa.cor], times: mesa.times });
+}
+
+function acertarEstado() {
+  if (mesa.dono) mandarEstado();
+  else rede.enviar({ tipo: 'sincronizar' });
+}
+
+const aoReceber = {
+  estado({ jogadas, cor, times }) {
+    if (!convite || convite.dono) return;
+    const timesValidos = [times?.w, times?.b].sort().join() === '1,2';
+    if (!Array.isArray(jogadas) || !['w', 'b'].includes(cor) || !timesValidos) return;
+    refazer(jogadas);
+    const comecando = !mesa;
+    mesa = { ...convite, cor, times: { w: times.w, b: times.b }, ligado: true, pedido: null };
+    if (comecando) {
+      abrirPartida(jogadas, cor);
+      return;
+    }
+    partida.reset();
+    jogadas.forEach((jogada) => partida.move(jogada));
+    selecionada = null;
+    fecharJanelas();
+    atualizar();
+  },
+  jogada({ numero, jogada }) {
+    if (numero !== partida.history().length + 1 || partida.turn() === mesa.cor) {
+      acertarEstado();
+      return;
+    }
+    let feita;
+    try {
+      feita = partida.move(jogada);
+    } catch {
+      acertarEstado();
+      return;
+    }
+    const pedidoPerdido = mesa.pedido;
+    mesa.pedido = null;
+    atualizar();
+    if (pedidoPerdido) avisar(`${mesa.nome} jogou antes de ver o seu pedido.`);
+    if (feita.promotion) avisar(`O peão de ${mesa.nome} virou rainha.`);
+  },
+  sincronizar() {
+    if (mesa.dono) mandarEstado();
+  },
+  async pedir({ oque, total }) {
+    if (!['desfazer', 'reiniciar'].includes(oque) || total !== partida.history().length) return;
+    if (mesa.pedido === 'reiniciar' && oque === 'reiniciar') {
+      aplicarPedido('reiniciar');
+      return;
+    }
+    if (mesa.pedido) {
+      rede.enviar({ tipo: 'resposta', aceito: false });
+      return;
+    }
+    const este = {};
+    fecharJanelas();
+    pedidoRecebido = este;
+    const aceito = await perguntar('pedido', {
+      titulo: oque === 'desfazer' ? 'Desfazer a jogada?' : 'Começar outra partida?',
+      texto: `${mesa.nome} pediu para ${oque === 'desfazer' ? 'voltar a última jogada' : 'recomeçar do zero'}.`,
+      nao: 'Não aceitar',
+      sim: 'Aceitar',
+    });
+    if (pedidoRecebido !== este || !mesa) return;
+    pedidoRecebido = null;
+    rede.enviar({ tipo: 'resposta', aceito });
+    if (aceito) aplicarPedido(oque, contraria[mesa.cor]);
+  },
+  resposta({ aceito }) {
+    if (!mesa.pedido) {
+      if (aceito) acertarEstado();
+      return;
+    }
+    if (aceito) {
+      aplicarPedido(mesa.pedido, mesa.cor);
+      return;
+    }
+    mesa.pedido = null;
+    mostrarPainel();
+    avisar(`${mesa.nome} não aceitou o pedido.`);
+  },
+  cancelar() {
+    pedidoRecebido = null;
+    $('pedido').close('');
+  },
+  sair() {
+    perderConexao(`${mesa.nome} saiu da partida.`);
+  },
+};
+
+function perderConexao(acabou) {
+  if (!mesa || mesa.acabou) return;
+  if (pedidoRecebido) fecharJanelas();
+  Object.assign(mesa, { ligado: false, pedido: null, acabou });
+  if (acabou) {
+    localStorage.removeItem('xadrez-rede');
+    rede.sair();
+  }
+  selecionada = null;
+  marcar();
+  mostrarPainel();
+}
+
+rede.aoReceber(({ tipo, nome, mensagem }) => {
+  if (tipo === 'caiu') perderConexao();
+  if (tipo === 'acabou') perderConexao('Essa partida não existe mais no outro PC.');
+  if (tipo === 'entrou' && convite) {
+    convite.nome = nome;
+    if (!convite.dono) return;
+    if (mesa) {
+      Object.assign(mesa, { nome, ligado: true });
+      mostrarPainel();
+    } else {
+      mesa = { ...convite, ligado: true, pedido: null };
+      abrirPartida(convite.jogadas, convite.cor);
+    }
+    mandarEstado();
+  }
+  if (tipo === 'mensagem' && Object.hasOwn(aoReceber, mensagem.tipo) && (mesa ? !mesa.acabou : mensagem.tipo === 'estado')) {
+    try {
+      aoReceber[mensagem.tipo](mensagem);
+    } catch (erro) {
+      console.error(erro);
+    }
+  }
 });
-$('confirmar').addEventListener('close', () => { if ($('confirmar').returnValue === 'sim') novaPartida(); });
-$('fim').addEventListener('close', () => { if ($('fim').returnValue === 'nova') novaPartida(); });
-$('desfazer').addEventListener('click', desfazer);
+
+function temPartidaEmRede() {
+  const salva = lerSalvo('xadrez-rede');
+  return Boolean(salva) && (!salva.jogadas.length || emAndamento(salva.jogadas));
+}
+
+function guardarNome(nome) {
+  ajustes.nome = nome;
+  salvar();
+}
+
+const inicio = criarInicio({
+  sugestoes: () => ({
+    nome: ajustes.nome,
+    times: { w: nomeDoTime(ajustes.times.w), b: nomeDoTime(ajustes.times.b) },
+    temLocal: jogadasLocais.length > 0,
+    temRede: temPartidaEmRede(),
+  }),
+  continuar: () => abrirPartida(jogadasLocais),
+  async jogar() {
+    if (!jogadasLocais.length || await querReiniciar()) abrirPartida([]);
+  },
+  retomar() {
+    convite = lerSalvo('xadrez-rede');
+    return { ...convite, nome: ajustes.nome };
+  },
+  async criar({ nome, cor, codigo }) {
+    guardarNome(nome);
+    if (!codigo) convite = { dono: true, endereco: '', cor, times: ajustes.times, jogadas: [] };
+    const resposta = await rede.criar({ nome, codigo });
+    if (convite) convite.codigo = resposta.codigo;
+    return resposta;
+  },
+  entrar({ nome, codigo, endereco }) {
+    guardarNome(nome);
+    convite = { dono: false, codigo, endereco };
+    return rede.entrar({ nome, codigo, endereco, id: ajustes.id });
+  },
+  cancelar() {
+    convite = null;
+    rede.sair();
+  },
+});
+
+async function reiniciar() {
+  if (mesa) pedir('reiniciar');
+  else if (!partida.history().length || resultado() || await querReiniciar()) novaPartida();
+}
+
+function clicarDesfazer() {
+  if (!mesa) {
+    desfazer();
+  } else if (mesa.pedido) {
+    mesa.pedido = null;
+    rede.enviar({ tipo: 'cancelar' });
+    avisar('Pedido cancelado.');
+    mostrarPainel();
+  } else if (mesa.ligado && quantasDesfaz(mesa.cor)) {
+    pedir('desfazer');
+  }
+}
+
+$('nova').addEventListener('click', reiniciar);
+$('fim').addEventListener('close', () => { if ($('fim').returnValue === 'nova' && !mesa?.acabou) reiniciar(); });
+$('desfazer').addEventListener('click', clicarDesfazer);
+$('ir-inicio').addEventListener('click', sairDaPartida);
 $('fechar').addEventListener('click', () => close());
 $('esconder-menu').addEventListener('click', () => {
   alternar('menu');
@@ -245,11 +584,13 @@ $('abrir-menu').addEventListener('click', () => {
   alternar('menu');
   $('esconder-menu').focus({ focusVisible: false });
 });
-$('tocar').addEventListener('click', () => {
-  ajustes.musica = !ajustes.musica;
-  mostrarMusica();
-  salvar();
-});
+for (const id of ['tocar', 'tocar-inicio']) {
+  $(id).addEventListener('click', () => {
+    ajustes.musica = !ajustes.musica;
+    mostrarMusica();
+    salvar();
+  });
+}
 $('volume').addEventListener('input', ({ target }) => {
   ajustes.volume = target.valueAsNumber;
   mostrarMusica();
@@ -274,13 +615,14 @@ for (const cor of 'wb') {
   });
 }
 addEventListener('keydown', (evento) => {
-  if (document.querySelector('dialog[open]')) return;
+  if (noInicio && evento.key === 'Escape' && $('painel-principal').hidden) inicio.voltar();
+  if (noInicio || document.querySelector('dialog[open]')) return;
   if (evento.key === 'Escape') {
     selecionada = null;
     marcar();
   }
   const tecla = evento.key.toLowerCase();
-  if (evento.ctrlKey && tecla === 'z') desfazer();
+  if (evento.ctrlKey && tecla === 'z') clicarDesfazer();
   if (evento.ctrlKey || evento.altKey || evento.repeat) return;
   if (tecla === 'm') alternar('menu');
   if (tecla === 'o') alternar('opcoes');
@@ -291,6 +633,7 @@ cena.trocarTimes(ajustes.times);
 cena.pintar(ajustes.cores);
 mostrarMenus();
 mostrarMusica();
-atualizar(false);
+cena.mostrar(estadoAtual(), false);
+inicio.abrir();
 $('carregando').remove();
 requestAnimationFrame(() => requestAnimationFrame(() => { document.body.dataset.animado = ''; }));

@@ -3,6 +3,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 const corUltima = '#e8590c';
 const corXeque = '#d6293e';
+const corDoDia = '#dfe3e4';
+const corDaNoite = '#08090b';
 const semMovimento = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const suave = (t) => t * t * (3 - 2 * t);
 const girar = (graus) => THREE.MathUtils.degToRad(graus);
@@ -32,7 +34,9 @@ export async function criarCena(area, aoTocar) {
   area.append(renderizador.domElement);
 
   const cena = new THREE.Scene();
-  cena.background = new THREE.Color('#dfe3e4');
+  const fundo = new THREE.Color(corDoDia);
+  cena.background = fundo;
+  cena.fog = new THREE.Fog(fundo, 5000, 9000);
   const camera = new THREE.PerspectiveCamera(35, 1, 5, 6000);
   const controles = new OrbitControls(camera, renderizador.domElement);
   controles.enableDamping = true;
@@ -50,7 +54,10 @@ export async function criarCena(area, aoTocar) {
   Object.assign(sol.shadow.camera, { left: -alcance, right: alcance, top: alcance, bottom: -alcance, near: 1, far: alcance * 5 });
   const contraluz = new THREE.DirectionalLight('#dbe8ff', 0.8);
   contraluz.position.set(-300, 250, -350);
-  cena.add(new THREE.HemisphereLight('#ffffff', '#8d9696', 1.05), sol, contraluz);
+  const ceu = new THREE.HemisphereLight('#ffffff', '#8d9696', 1.05);
+  const rasante = new THREE.DirectionalLight('#e8efff', 0);
+  rasante.position.set(-260, 70, 300);
+  cena.add(ceu, sol, contraluz, rasante);
 
   const chao = new THREE.Mesh(
     new THREE.PlaneGeometry(8000, 8000).rotateX(-Math.PI / 2),
@@ -235,16 +242,99 @@ export async function criarCena(area, aoTocar) {
     if (Math.hypot(evento.clientX - inicio[0], evento.clientY - inicio[1]) < 5) aoTocar(casasNoPonto(evento));
   });
 
+  const faiscas = new THREE.Points(
+    new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(
+      Array.from({ length: 110 }, () => [Math.random() * 900 - 450, Math.random() * 380, Math.random() * 900 - 450]).flat(), 3,
+    )),
+    new THREE.PointsMaterial({ color: '#ffffff', size: 4, map: brilho(), transparent: true, depthWrite: false }),
+  );
+  cena.add(faiscas);
+
+  function brilho() {
+    const desenho = document.createElement('canvas');
+    desenho.width = desenho.height = 32;
+    const pincel = desenho.getContext('2d');
+    const luz = pincel.createRadialGradient(16, 16, 0, 16, 16, 16);
+    luz.addColorStop(0, '#fff');
+    luz.addColorStop(1, '#fff0');
+    pincel.fillStyle = luz;
+    pincel.fillRect(0, 0, 32, 32);
+    return new THREE.CanvasTexture(desenho);
+  }
+
+  let noite = 0;
+  function escurecer(valor) {
+    noite = valor;
+    const entre = THREE.MathUtils.lerp;
+    fundo.set(corDoDia).lerp(new THREE.Color(corDaNoite), noite);
+    cena.fog.near = entre(5000, 330, noite);
+    cena.fog.far = entre(9000, 900, noite);
+    ceu.intensity = entre(1.05, 0.22, noite);
+    sol.intensity = entre(2.5, 0.7, noite);
+    contraluz.intensity = entre(0.8, 2.4, noite);
+    rasante.intensity = entre(0, 6.5, noite);
+    faiscas.material.opacity = noite * 0.8;
+    faiscas.visible = noite > 0;
+  }
+
+  let noInicio = false;
+  function poseDoInicio() {
+    const t = semMovimento ? 0 : performance.now() / 1000;
+    return {
+      posicao: new THREE.Vector3(70 + Math.sin(t * 0.13) * 32, 62 + Math.sin(t * 0.17) * 7, 48),
+      alvo: new THREE.Vector3(-52 + Math.sin(t * 0.11) * 6, 50, -210),
+    };
+  }
+
+  function olhar({ posicao, alvo }) {
+    camera.position.copy(posicao);
+    controles.target.copy(alvo);
+    camera.lookAt(alvo);
+  }
+
+  function viajar(pose, noiteFinal, duracao, aoChegar) {
+    const [posicao, alvo, noiteInicial] = [camera.position.clone(), controles.target.clone(), noite];
+    controles.enabled = false;
+    animar('camera', duracao, (t) => {
+      const final = pose();
+      const andado = suave(t);
+      olhar({ posicao: posicao.clone().lerp(final.posicao, andado), alvo: alvo.clone().lerp(final.alvo, andado) });
+      escurecer(THREE.MathUtils.lerp(noiteInicial, noiteFinal, andado));
+      if (t === 1) aoChegar?.();
+    });
+  }
+
+  function irAoInicio(duracao = 1500) {
+    concluirCamera();
+    viajar(poseDoInicio, 1, duracao, () => { noInicio = true; });
+  }
+
+  function irAoJogo(cor) {
+    concluirCamera();
+    noInicio = false;
+    vista = cor;
+    viajar(poseDoJogo, 0, 1700, () => {
+      controles.enabled = true;
+      enquadrar();
+    });
+  }
+
   let vista = 'w';
-  function enquadrar() {
+  function poseDoJogo() {
     const abertura = Math.min(1, camera.aspect / 1.3);
     const sinal = vista === 'w' ? 1 : -1;
+    return {
+      posicao: new THREE.Vector3(0, (lado * 1.4) / abertura, (sinal * lado * 1.2) / abertura),
+      alvo: new THREE.Vector3(0, 0, sinal * 12),
+    };
+  }
+
+  function enquadrar() {
     animacoes.delete('camera');
     controles.enableDamping = false;
     controles.update();
     controles.enableDamping = true;
-    controles.target.set(0, 0, sinal * 12);
-    camera.position.set(0, (lado * 1.4) / abertura, (sinal * lado * 1.2) / abertura);
+    olhar(poseDoJogo());
     controles.update();
     redesenhar();
   }
@@ -288,7 +378,7 @@ export async function criarCena(area, aoTocar) {
     renderizador.setSize(largura, area.clientHeight);
     camera.aspect = largura / area.clientHeight;
     camera.updateProjectionMatrix();
-    if (primeira) enquadrar();
+    if (primeira) irAoInicio(0);
     renderizador.render(cena, camera);
   }).observe(area);
 
@@ -303,7 +393,13 @@ export async function criarCena(area, aoTocar) {
       if (chave !== 'camera') refazerSombra();
       desenhar = true;
     }
-    controles.update();
+    if (noInicio) {
+      olhar(poseDoInicio());
+      faiscas.rotation.y = agora / 60000;
+      desenhar = !semMovimento || desenhar;
+    } else if (controles.enabled) {
+      controles.update();
+    }
     if (!desenhar) return;
     desenhar = false;
     renderizador.render(cena, camera);
@@ -313,7 +409,12 @@ export async function criarCena(area, aoTocar) {
     dados,
     mostrar,
     marcar,
-    enquadrar,
+    enquadrar() {
+      concluirCamera();
+      enquadrar();
+    },
+    irAoInicio,
+    irAoJogo,
     virar,
     zoom,
     nomeDe: (peca) => modeloDe(peca).nome,

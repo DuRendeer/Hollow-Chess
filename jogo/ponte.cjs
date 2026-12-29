@@ -5,5 +5,6 @@ contextBridge.exposeInMainWorld('rede', {
   entrar: (dados) => ipcRenderer.invoke('rede:entrar', dados),
   sair: () => ipcRenderer.send('rede:sair'),
   enviar: (mensagem) => ipcRenderer.send('rede:enviar', mensagem),
+  gravar: () => ipcRenderer.send('gravar'),
   aoReceber: (funcao) => ipcRenderer.on('rede:evento', (_, evento) => funcao(evento)),
 });

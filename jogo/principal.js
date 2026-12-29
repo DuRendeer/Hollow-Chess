@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, Menu, protocol } from 'electron';
+import { app, BrowserWindow, ipcMain, Menu, protocol, session } from 'electron';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -51,6 +51,7 @@ function ligarRede() {
   ipcMain.handle('rede:entrar', (_, dados) => rede.entrar(dados));
   ipcMain.on('rede:enviar', (_, mensagem) => rede.enviar(mensagem));
   ipcMain.on('rede:sair', () => rede.sair());
+  ipcMain.on('gravar', () => session.defaultSession.flushStorageData());
 }
 
 function abrirJanela() {

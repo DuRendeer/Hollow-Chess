@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <title>Xadrez</title>
+  <title>Hollow Chess</title>
   <script src="/lib/tailwind/index.global.js"></script>
   <style type="text/tailwindcss">
     @theme {
@@ -38,6 +38,18 @@
         [data-animado] .menu .enfeite { transition: scale 620ms cubic-bezier(.22, 1, .36, 1) 120ms; }
         [data-animado] .menu[data-aberto="false"] .enfeite { scale: 0 1; }
       }
+      .inicio { @apply pointer-events-none opacity-0 data-[aberto=true]:pointer-events-auto data-[aberto=true]:opacity-100; background: linear-gradient(to right, var(--color-noite) 8%, rgb(8 9 11 / .86) 32%, transparent 64%); }
+      .item { @apply relative w-full py-2 text-left font-titulo text-xl text-nevoa hover:text-osso focus-visible:text-osso; }
+      .item::before { content: ""; position: absolute; left: -22px; top: 50%; width: 8px; height: 8px; margin-top: -4px; rotate: 45deg; scale: 0; background: var(--color-osso); }
+      .item:hover::before, .item:focus-visible::before { scale: 1; }
+      .campo { @apply w-full border-b border-osso/40 bg-transparent py-1.5 text-base text-osso placeholder:text-nevoa/60 focus:border-osso focus:outline-none; }
+      .lado { @apply block rounded-sm border border-osso/35 px-3 py-2 has-checked:border-osso has-checked:bg-osso/10 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-osso; }
+      @media (prefers-reduced-motion: no-preference) {
+        .inicio { transition: opacity 700ms ease-out; }
+        .item, .item::before { transition: color 160ms ease-out, scale 220ms cubic-bezier(.22, 1, .36, 1); }
+        .painel:not([hidden]) { animation: chegar 420ms cubic-bezier(.22, 1, .36, 1); }
+        @keyframes chegar { from { opacity: 0; translate: 0 10px; } }
+      }
       .rolagem { scrollbar-width: thin; scrollbar-color: #5b6163 transparent; }
     }
   </style>
@@ -59,7 +71,7 @@
   <main class="relative min-w-0 flex-1 overflow-hidden">
     <div id="cena" class="absolute inset-0 overflow-hidden [&>canvas]:block"></div>
     <p id="carregando" class="absolute inset-0 grid place-items-center bg-noite font-titulo text-lg text-nevoa">Arrumando as peças</p>
-    <div class="absolute bottom-4 left-4 flex flex-row-reverse gap-2">
+    <div id="barra" class="surgir absolute bottom-4 left-4 flex flex-row-reverse gap-2">
       <div id="opcoes" class="surgir flex gap-2">
         <button id="menos" class="botao w-9 px-0" aria-label="Afastar" title="Afastar">&minus;</button>
         <button id="mais" class="botao w-9 px-0" aria-label="Aproximar" title="Aproximar">+</button>
@@ -69,7 +81,76 @@
       <button id="alternar-opcoes" class="botao" aria-controls="opcoes" title="Tecla O"></button>
     </div>
     <button id="abrir-menu" class="botao surgir absolute top-4 right-4" aria-controls="menu" title="Tecla M"><span id="vez" class="mr-3 font-titulo"></span><span class="text-xs text-nevoa">Mostrar menu</span></button>
-    <p id="aviso" class="absolute top-4 left-1/2 -translate-x-1/2 rounded-sm border border-osso/50 bg-noite px-4 py-2 text-sm shadow-lg" role="status" hidden></p>
+    <div class="pointer-events-none absolute inset-x-0 top-4 z-10 flex flex-col items-center gap-2" role="status">
+      <p id="conexao" class="rounded-sm border border-perigo/60 bg-noite px-4 py-2 text-sm text-perigo shadow-lg" hidden></p>
+      <p id="aviso" class="rounded-sm border border-osso/50 bg-noite px-4 py-2 text-sm shadow-lg" hidden></p>
+    </div>
+
+    <section id="inicio" class="inicio absolute inset-0 overflow-y-auto" data-aberto="true" aria-labelledby="nome-do-jogo">
+      <div class="flex min-h-full w-120 max-w-full flex-col pt-[clamp(1.5rem,18vh,12rem)] pb-6 pl-[6vw]">
+        <h1 id="nome-do-jogo" class="font-titulo text-7xl leading-none whitespace-nowrap">Hollow Chess</h1>
+        <p class="mt-4 font-titulo text-lg text-nevoa italic">-DuRendeer version-</p>
+        <svg class="mt-5 mb-7 h-5 w-70" aria-hidden="true"><use href="#divisa"/></svg>
+
+        <div class="w-80">
+          <nav id="painel-principal" class="painel" aria-label="Menu inicial">
+            <button id="continuar" class="item">Continuar partida</button>
+            <button id="retomar" class="item">Voltar à partida em rede</button>
+            <button id="jogar" class="item">Jogar neste PC</button>
+            <button id="ir-criar" class="item">Criar partida em rede</button>
+            <button id="ir-entrar" class="item">Entrar em uma partida</button>
+            <button id="sair-do-jogo" class="item">Fechar jogo</button>
+          </nav>
+
+          <form id="painel-criar" class="painel" hidden>
+            <h2 class="font-titulo text-2xl">Criar partida em rede</h2>
+            <label class="mt-4 block text-sm text-nevoa">Seu nome
+              <input data-nome class="campo" maxlength="20" autocomplete="off" spellcheck="false" placeholder="Jogador">
+            </label>
+            <fieldset class="mt-5">
+              <legend class="mb-2 text-sm text-nevoa">Você joga com</legend>
+              <div class="grid grid-cols-2 gap-2">
+                <label class="lado"><input class="sr-only" type="radio" name="lado" value="w" checked><span id="lado-w" class="block truncate font-titulo"></span><span class="text-xs text-nevoa">Brancas, começam</span></label>
+                <label class="lado"><input class="sr-only" type="radio" name="lado" value="b"><span id="lado-b" class="block truncate font-titulo"></span><span class="text-xs text-nevoa">Pretas</span></label>
+              </div>
+            </fieldset>
+            <p data-erro class="mt-4 text-sm text-perigo" role="alert"></p>
+            <div class="mt-4 flex gap-2">
+              <button class="botao" type="button" data-voltar>Voltar</button>
+              <button class="botao-forte">Criar partida</button>
+            </div>
+          </form>
+
+          <div id="painel-espera" class="painel" hidden>
+            <h2 class="font-titulo text-2xl">Esperando o outro jogador</h2>
+            <p class="mt-3 text-sm text-nevoa">No outro PC, escolha “Entrar em uma partida” e digite:</p>
+            <p id="codigo-criado" class="my-4 font-titulo text-6xl tracking-[.18em] select-text"></p>
+            <p id="enderecos" class="text-sm text-nevoa select-text"></p>
+            <p class="mt-2 text-sm text-nevoa">Se o Windows perguntar, permita o jogo na rede privada.</p>
+            <button class="botao mt-5" type="button" data-voltar>Cancelar</button>
+          </div>
+
+          <form id="painel-entrar" class="painel" hidden>
+            <h2 class="font-titulo text-2xl">Entrar em uma partida</h2>
+            <label class="mt-4 block text-sm text-nevoa">Seu nome
+              <input data-nome class="campo" maxlength="20" autocomplete="off" spellcheck="false" placeholder="Jogador">
+            </label>
+            <label class="mt-5 block text-sm text-nevoa">Código da partida
+              <input id="codigo" class="campo font-titulo text-3xl tracking-[.18em] uppercase" maxlength="4" autocomplete="off" spellcheck="false">
+            </label>
+            <label class="mt-5 block text-sm text-nevoa">Endereço do outro PC, só se o código não achar
+              <input id="endereco" class="campo" maxlength="60" autocomplete="off" spellcheck="false" placeholder="192.168.0.10">
+            </label>
+            <p data-erro class="mt-4 text-sm text-perigo" role="alert"></p>
+            <div class="mt-4 flex gap-2">
+              <button class="botao" type="button" data-voltar>Voltar</button>
+              <button id="entrar" class="botao-forte">Entrar</button>
+            </div>
+          </form>
+        </div>
+      </div>
+      <button id="tocar-inicio" class="botao absolute right-4 bottom-4"></button>
+    </section>
   </main>
 
   <aside id="menu" class="menu flex w-72 shrink-0 flex-col border-l border-osso/25 bg-noite">
@@ -78,7 +159,7 @@
         <button id="esconder-menu" class="px-1 py-1 text-xs text-nevoa hover:text-osso" aria-controls="menu" title="Tecla M">Esconder menu</button>
       </div>
       <div aria-live="polite">
-        <h1 id="situacao" class="mt-2 font-titulo text-2xl"></h1>
+        <h2 id="situacao" class="mt-2 font-titulo text-2xl"></h2>
         <p id="detalhe" class="mt-1 text-sm text-nevoa"></p>
       </div>
       <svg class="enfeite mt-4" aria-hidden="true"><use href="#divisa"/></svg>
@@ -87,11 +168,11 @@
     <div class="px-4 pb-4">
       <div id="linha-w" class="time">
         <input id="cor-w" class="cor" type="color" aria-label="Cor das peças que começam">
-        <div class="min-w-0"><p id="time-w" class="truncate font-titulo text-base"></p><p class="text-xs text-nevoa">Brancas, começam</p></div>
+        <div class="min-w-0"><p id="time-w" class="truncate font-titulo text-base"></p><p id="papel-w" class="truncate text-xs text-nevoa"></p></div>
       </div>
       <div id="linha-b" class="time">
         <input id="cor-b" class="cor" type="color" aria-label="Cor das peças que jogam em segundo">
-        <div class="min-w-0"><p id="time-b" class="truncate font-titulo text-base"></p><p class="text-xs text-nevoa">Pretas</p></div>
+        <div class="min-w-0"><p id="time-b" class="truncate font-titulo text-base"></p><p id="papel-b" class="truncate text-xs text-nevoa"></p></div>
       </div>
       <button id="inverter" class="botao mt-3 w-full" title="Troca qual time joga de brancas">Inverter times</button>
     </div>
@@ -116,13 +197,14 @@
     </div>
 
     <div class="border-t border-osso/20 px-5 py-4">
-      <label class="mb-3 flex items-center gap-2 text-sm">
+      <label id="linha-virar" class="mb-3 flex items-center gap-2 text-sm">
         <input id="virar-sempre" type="checkbox" class="accent-osso"> Virar a cada jogada
       </label>
       <div class="grid grid-cols-2 gap-2">
         <button id="desfazer" class="botao">Desfazer</button>
         <button id="nova" class="botao">Reiniciar</button>
-        <button id="fechar" class="botao col-span-2">Fechar jogo</button>
+        <button id="ir-inicio" class="botao px-1"></button>
+        <button id="fechar" class="botao px-1">Fechar jogo</button>
       </div>
     </div>
   </aside>
@@ -131,12 +213,24 @@
 
   <dialog id="confirmar" class="janela" aria-labelledby="confirmar-titulo">
     <form method="dialog" class="text-center">
-      <h2 id="confirmar-titulo" class="font-titulo text-xl">Reiniciar a partida?</h2>
-      <p class="mt-1 text-sm text-nevoa">As jogadas até aqui serão perdidas.</p>
+      <h2 id="confirmar-titulo" data-titulo class="font-titulo text-xl"></h2>
+      <p data-texto class="mt-1 text-sm text-nevoa"></p>
       <svg class="enfeite my-4" aria-hidden="true"><use href="#divisa"/></svg>
       <div class="flex justify-center gap-2">
-        <button class="botao" value="nao">Continuar jogando</button>
-        <button class="botao-forte" value="sim">Reiniciar</button>
+        <button class="botao" value="nao" data-nao></button>
+        <button class="botao-forte" value="sim" data-sim></button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="pedido" class="janela" aria-labelledby="pedido-titulo">
+    <form method="dialog" class="text-center">
+      <h2 id="pedido-titulo" data-titulo class="font-titulo text-xl"></h2>
+      <p data-texto class="mt-1 text-sm text-nevoa"></p>
+      <svg class="enfeite my-4" aria-hidden="true"><use href="#divisa"/></svg>
+      <div class="flex justify-center gap-2">
+        <button class="botao" value="nao" data-nao></button>
+        <button class="botao-forte" value="sim" data-sim></button>
       </div>
     </form>
   </dialog>
