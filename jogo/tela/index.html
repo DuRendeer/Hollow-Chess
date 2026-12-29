@@ -27,6 +27,17 @@
       .cor { @apply h-8 w-10 shrink-0 rounded-sm border border-osso/35 bg-noite p-0.5; }
       .janela { @apply m-auto w-80 rounded-sm border border-osso/50 bg-noite p-6 text-osso shadow-2xl backdrop:bg-noite/60; }
       .enfeite { @apply mx-auto block h-4 w-56 max-w-full text-osso; }
+      .menu { @apply -mr-72 opacity-0 data-[aberto=true]:mr-0 data-[aberto=true]:opacity-100; }
+      .surgir { @apply translate-y-3 opacity-0 data-[aberto=true]:translate-y-0 data-[aberto=true]:opacity-100; }
+      .volume { @apply h-4 w-full cursor-pointer appearance-none bg-transparent; }
+      .volume::-webkit-slider-runnable-track { height: 2px; background: linear-gradient(to right, var(--color-osso) var(--cheio), #4a5052 var(--cheio)); }
+      .volume::-webkit-slider-thumb { appearance: none; width: 11px; height: 11px; margin-top: -4.5px; rotate: 45deg; background: var(--color-osso); }
+      @media (prefers-reduced-motion: no-preference) {
+        [data-animado] .menu { transition: margin-right 420ms cubic-bezier(.22, 1, .36, 1), opacity 260ms ease-out; }
+        [data-animado] .surgir { transition: translate 320ms cubic-bezier(.22, 1, .36, 1), opacity 220ms ease-out; }
+        [data-animado] .menu .enfeite { transition: scale 620ms cubic-bezier(.22, 1, .36, 1) 120ms; }
+        [data-animado] .menu[data-aberto="false"] .enfeite { scale: 0 1; }
+      }
       .rolagem { scrollbar-width: thin; scrollbar-color: #5b6163 transparent; }
     }
   </style>
@@ -45,11 +56,11 @@
     </symbol>
   </svg>
 
-  <main class="relative min-w-0 flex-1">
+  <main class="relative min-w-0 flex-1 overflow-hidden">
     <div id="cena" class="absolute inset-0 overflow-hidden [&>canvas]:block"></div>
     <p id="carregando" class="absolute inset-0 grid place-items-center bg-noite font-titulo text-lg text-nevoa">Arrumando as peças</p>
-    <div class="absolute bottom-4 left-4 flex gap-2">
-      <div id="opcoes" class="flex gap-2">
+    <div class="absolute bottom-4 left-4 flex flex-row-reverse gap-2">
+      <div id="opcoes" class="surgir flex gap-2">
         <button id="menos" class="botao w-9 px-0" aria-label="Afastar" title="Afastar">&minus;</button>
         <button id="mais" class="botao w-9 px-0" aria-label="Aproximar" title="Aproximar">+</button>
         <button id="centralizar" class="botao">Centralizar</button>
@@ -57,11 +68,11 @@
       </div>
       <button id="alternar-opcoes" class="botao" aria-controls="opcoes" title="Tecla O"></button>
     </div>
-    <button id="abrir-menu" class="botao absolute top-4 right-4" aria-controls="menu" title="Tecla M" hidden><span id="vez" class="mr-3 font-titulo"></span><span class="text-xs text-nevoa">Mostrar menu</span></button>
+    <button id="abrir-menu" class="botao surgir absolute top-4 right-4" aria-controls="menu" title="Tecla M"><span id="vez" class="mr-3 font-titulo"></span><span class="text-xs text-nevoa">Mostrar menu</span></button>
     <p id="aviso" class="absolute top-4 left-1/2 -translate-x-1/2 rounded-sm border border-osso/50 bg-noite px-4 py-2 text-sm shadow-lg" role="status" hidden></p>
   </main>
 
-  <aside id="menu" class="flex w-72 shrink-0 flex-col border-l border-osso/25 bg-noite">
+  <aside id="menu" class="menu flex w-72 shrink-0 flex-col border-l border-osso/25 bg-noite">
     <div class="px-5 pt-3 pb-4 text-center">
       <div class="flex justify-end">
         <button id="esconder-menu" class="px-1 py-1 text-xs text-nevoa hover:text-osso" aria-controls="menu" title="Tecla M">Esconder menu</button>
@@ -94,6 +105,17 @@
     </div>
 
     <div class="border-t border-osso/20 px-5 py-4">
+      <div class="mb-1 flex items-baseline justify-between">
+        <h2 class="font-titulo text-base">Música</h2>
+        <button id="tocar" class="px-1 text-xs text-nevoa hover:text-osso"></button>
+      </div>
+      <div class="flex items-center gap-3">
+        <input id="volume" class="volume" type="range" min="0" max="100" step="1" aria-label="Volume da música">
+        <span id="volume-valor" class="w-9 text-right text-xs text-nevoa tabular-nums"></span>
+      </div>
+    </div>
+
+    <div class="border-t border-osso/20 px-5 py-4">
       <label class="mb-3 flex items-center gap-2 text-sm">
         <input id="virar-sempre" type="checkbox" class="accent-osso"> Virar a cada jogada
       </label>
@@ -104,6 +126,8 @@
       </div>
     </div>
   </aside>
+
+  <audio id="som" loop></audio>
 
   <dialog id="confirmar" class="janela" aria-labelledby="confirmar-titulo">
     <form method="dialog" class="text-center">

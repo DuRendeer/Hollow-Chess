@@ -15,8 +15,9 @@ const tipos = {
   '.js': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.bin': 'application/octet-stream',
+  '.m4a': 'audio/mp4',
 };
-const seguranca = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:";
+const seguranca = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:";
 
 protocol.registerSchemesAsPrivileged([
   { scheme: 'jogo', privileges: { standard: true, secure: true, supportFetchAPI: true } },

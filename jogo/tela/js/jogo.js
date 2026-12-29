@@ -1,5 +1,6 @@
 import { Chess } from 'chess.js';
 import { criarCena } from './cena.js';
+import { criarMusica } from './musica.js';
 
 const $ = (id) => document.getElementById(id);
 const letras = { K: 'R', Q: 'D', R: 'T', N: 'C' };
@@ -7,11 +8,12 @@ const nomesDasCores = { w: 'brancas', b: 'pretas' };
 const contraria = { w: 'b', b: 'w' };
 
 const partida = new Chess();
-let ajustes = { times: { w: 1, b: 2 }, cores: { w: '#ffffff', b: '#000000' }, virar: false, menu: true, opcoes: true };
+let ajustes = { times: { w: 1, b: 2 }, cores: { w: '#ffffff', b: '#000000' }, virar: false, menu: true, opcoes: true, musica: true, volume: 40 };
 let selecionada = null;
 let avisado = false;
 let esperaAviso;
 
+const musica = criarMusica($('som'), '/musica.m4a');
 const cena = await criarCena($('cena'), tocar);
 
 function carregar() {
@@ -89,9 +91,13 @@ function criar(marca, classe, texto) {
 }
 
 function mostrarMenus() {
-  $('menu').hidden = !ajustes.menu;
-  $('abrir-menu').hidden = ajustes.menu;
-  $('opcoes').hidden = !ajustes.opcoes;
+  const mostrar = (id, aberto) => {
+    $(id).dataset.aberto = aberto;
+    $(id).inert = !aberto;
+  };
+  mostrar('menu', ajustes.menu);
+  mostrar('abrir-menu', !ajustes.menu);
+  mostrar('opcoes', ajustes.opcoes);
   $('alternar-opcoes').textContent = ajustes.opcoes ? 'Esconder opções' : 'Opções';
   $('alternar-opcoes').setAttribute('aria-expanded', ajustes.opcoes);
 }
@@ -100,6 +106,14 @@ function alternar(qual) {
   ajustes[qual] = !ajustes[qual];
   mostrarMenus();
   salvar();
+}
+
+function mostrarMusica() {
+  $('tocar').textContent = ajustes.musica ? 'Pausar' : 'Tocar';
+  $('volume').value = ajustes.volume;
+  $('volume').style.setProperty('--cheio', `${ajustes.volume}%`);
+  $('volume-valor').textContent = `${ajustes.volume}%`;
+  musica.ajustar(ajustes.musica, ajustes.volume);
 }
 
 function mostrarPainel() {
@@ -231,6 +245,16 @@ $('abrir-menu').addEventListener('click', () => {
   alternar('menu');
   $('esconder-menu').focus({ focusVisible: false });
 });
+$('tocar').addEventListener('click', () => {
+  ajustes.musica = !ajustes.musica;
+  mostrarMusica();
+  salvar();
+});
+$('volume').addEventListener('input', ({ target }) => {
+  ajustes.volume = target.valueAsNumber;
+  mostrarMusica();
+  salvar();
+});
 $('alternar-opcoes').addEventListener('click', () => alternar('opcoes'));
 $('inverter').addEventListener('click', inverterTimes);
 $('virar').addEventListener('click', () => cena.virar(contraria[cena.vista()]));
@@ -266,5 +290,7 @@ carregar();
 cena.trocarTimes(ajustes.times);
 cena.pintar(ajustes.cores);
 mostrarMenus();
+mostrarMusica();
 atualizar(false);
 $('carregando').remove();
+requestAnimationFrame(() => requestAnimationFrame(() => { document.body.dataset.animado = ''; }));

@@ -28,6 +28,7 @@ export async function criarCena(area, aoTocar) {
   const renderizador = new THREE.WebGLRenderer({ antialias: true });
   renderizador.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderizador.shadowMap.enabled = true;
+  renderizador.shadowMap.autoUpdate = false;
   area.append(renderizador.domElement);
 
   const cena = new THREE.Scene();
@@ -61,6 +62,7 @@ export async function criarCena(area, aoTocar) {
 
   let desenhar = true;
   const redesenhar = () => { desenhar = true; };
+  const refazerSombra = () => { renderizador.shadowMap.needsUpdate = true; };
   const animacoes = new Map();
 
   function animar(chave, duracao, passo) {
@@ -183,6 +185,7 @@ export async function criarCena(area, aoTocar) {
         if (t === 1) userData.trocarForma();
       });
     }
+    refazerSombra();
     redesenhar();
   }
 
@@ -297,6 +300,7 @@ export async function criarCena(area, aoTocar) {
       const t = duracao ? Math.min(1, (agora - comeco) / duracao) : 1;
       passo(Math.max(0, t));
       if (t === 1) animacoes.delete(chave);
+      if (chave !== 'camera') refazerSombra();
       desenhar = true;
     }
     controles.update();
