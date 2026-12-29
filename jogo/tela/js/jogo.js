@@ -7,7 +7,7 @@ const nomesDasCores = { w: 'brancas', b: 'pretas' };
 const contraria = { w: 'b', b: 'w' };
 
 const partida = new Chess();
-let ajustes = { times: { w: 1, b: 2 }, cores: { w: '#ffffff', b: '#000000' }, virar: false };
+let ajustes = { times: { w: 1, b: 2 }, cores: { w: '#ffffff', b: '#000000' }, virar: false, menu: true, opcoes: true };
 let selecionada = null;
 let avisado = false;
 let esperaAviso;
@@ -88,12 +88,27 @@ function criar(marca, classe, texto) {
   return elemento;
 }
 
+function mostrarMenus() {
+  $('menu').hidden = !ajustes.menu;
+  $('abrir-menu').hidden = ajustes.menu;
+  $('opcoes').hidden = !ajustes.opcoes;
+  $('alternar-opcoes').textContent = ajustes.opcoes ? 'Esconder opções' : 'Opções';
+  $('alternar-opcoes').setAttribute('aria-expanded', ajustes.opcoes);
+}
+
+function alternar(qual) {
+  ajustes[qual] = !ajustes[qual];
+  mostrarMenus();
+  salvar();
+}
+
 function mostrarPainel() {
   const fim = resultado();
   const vez = partida.turn();
   $('situacao').textContent = fim ? fim[0] : `Vez de ${timeDe(vez)}`;
   $('detalhe').textContent = fim ? fim[1] : partida.inCheck() ? 'Rei em xeque!' : `Jogam as ${nomesDasCores[vez]}`;
   $('detalhe').classList.toggle('text-perigo', !fim && partida.inCheck());
+  $('vez').textContent = fim ? fim[0] : partida.inCheck() ? `Xeque em ${timeDe(vez)}` : `Vez de ${timeDe(vez)}`;
   for (const cor of 'wb') {
     $(`time-${cor}`).textContent = timeDe(cor);
     if (document.activeElement !== $(`cor-${cor}`)) $(`cor-${cor}`).value = ajustes.cores[cor];
@@ -105,8 +120,8 @@ function mostrarPainel() {
   $('desfazer').disabled = !jogadas.length;
   $('sem-jogadas').hidden = Boolean(jogadas.length);
   $('jogadas').replaceChildren(...jogadas.flatMap((jogada, i) => {
-    const celula = criar('span', i === jogadas.length - 1 ? 'font-semibold text-tinta' : '', notacao(jogada));
-    return i % 2 ? [celula] : [criar('span', 'text-apoio', `${i / 2 + 1}.`), celula];
+    const celula = criar('span', i === jogadas.length - 1 ? 'font-semibold text-osso' : '', notacao(jogada));
+    return i % 2 ? [celula] : [criar('span', '', `${i / 2 + 1}.`), celula];
   }));
   $('jogadas').parentElement.scrollTop = $('jogadas').scrollHeight;
 }
@@ -207,6 +222,16 @@ $('nova').addEventListener('click', () => {
 $('confirmar').addEventListener('close', () => { if ($('confirmar').returnValue === 'sim') novaPartida(); });
 $('fim').addEventListener('close', () => { if ($('fim').returnValue === 'nova') novaPartida(); });
 $('desfazer').addEventListener('click', desfazer);
+$('fechar').addEventListener('click', () => close());
+$('esconder-menu').addEventListener('click', () => {
+  alternar('menu');
+  $('abrir-menu').focus({ focusVisible: false });
+});
+$('abrir-menu').addEventListener('click', () => {
+  alternar('menu');
+  $('esconder-menu').focus({ focusVisible: false });
+});
+$('alternar-opcoes').addEventListener('click', () => alternar('opcoes'));
 $('inverter').addEventListener('click', inverterTimes);
 $('virar').addEventListener('click', () => cena.virar(contraria[cena.vista()]));
 $('centralizar').addEventListener('click', cena.enquadrar);
@@ -230,11 +255,16 @@ addEventListener('keydown', (evento) => {
     selecionada = null;
     marcar();
   }
-  if (evento.ctrlKey && evento.key.toLowerCase() === 'z') desfazer();
+  const tecla = evento.key.toLowerCase();
+  if (evento.ctrlKey && tecla === 'z') desfazer();
+  if (evento.ctrlKey || evento.altKey || evento.repeat) return;
+  if (tecla === 'm') alternar('menu');
+  if (tecla === 'o') alternar('opcoes');
 });
 
 carregar();
 cena.trocarTimes(ajustes.times);
 cena.pintar(ajustes.cores);
+mostrarMenus();
 atualizar(false);
 $('carregando').remove();

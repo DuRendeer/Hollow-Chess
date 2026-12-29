@@ -237,6 +237,9 @@ export async function criarCena(area, aoTocar) {
     const abertura = Math.min(1, camera.aspect / 1.3);
     const sinal = vista === 'w' ? 1 : -1;
     animacoes.delete('camera');
+    controles.enableDamping = false;
+    controles.update();
+    controles.enableDamping = true;
     controles.target.set(0, 0, sinal * 12);
     camera.position.set(0, (lado * 1.4) / abertura, (sinal * lado * 1.2) / abertura);
     controles.update();
