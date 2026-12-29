@@ -7,7 +7,7 @@ const semMovimento = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const suave = (t) => t * t * (3 - 2 * t);
 const girar = (graus) => THREE.MathUtils.degToRad(graus);
 
-const corNaTela = (cor) => new THREE.Color(cor).lerp(new THREE.Color('#ffffff'), 0.03);
+const corNaTela = (cor) => new THREE.Color(cor).multiplyScalar(0.8).addScalar(0.012);
 
 export async function criarCena(area, aoTocar) {
   const [dados, arquivo] = await Promise.all([
@@ -40,16 +40,16 @@ export async function criarCena(area, aoTocar) {
   controles.maxDistance = 2400;
 
   const alcance = lado * 0.85;
-  const sol = new THREE.DirectionalLight('#ffffff', 2.4);
+  const sol = new THREE.DirectionalLight('#ffffff', 2.5);
   sol.position.set(alcance * 0.9, alcance * 1.8, alcance * 0.9);
   sol.castShadow = true;
   sol.shadow.mapSize.set(4096, 4096);
   sol.shadow.bias = -0.0005;
   sol.shadow.normalBias = 0.6;
   Object.assign(sol.shadow.camera, { left: -alcance, right: alcance, top: alcance, bottom: -alcance, near: 1, far: alcance * 5 });
-  const contraluz = new THREE.DirectionalLight('#dbe8ff', 1.1);
+  const contraluz = new THREE.DirectionalLight('#dbe8ff', 0.8);
   contraluz.position.set(-300, 250, -350);
-  cena.add(new THREE.HemisphereLight('#ffffff', '#8d9696', 1.8), sol, contraluz);
+  cena.add(new THREE.HemisphereLight('#ffffff', '#8d9696', 1.05), sol, contraluz);
 
   const chao = new THREE.Mesh(
     new THREE.PlaneGeometry(8000, 8000).rotateX(-Math.PI / 2),
@@ -159,7 +159,7 @@ export async function criarCena(area, aoTocar) {
       const { userData } = malha;
       const destino = lugarDe(peca);
       const giro = girar((peca.cor === 'w' ? 180 : 0) + modelo.giro);
-      const trocarForma = () => {
+      userData.trocarForma = () => {
         vestir(malha, modelo.forma);
         malha.rotation.y = giro;
       };
@@ -171,7 +171,7 @@ export async function criarCena(area, aoTocar) {
           animacoes.delete(peca.id);
           malha.position.copy(destino);
         }
-        if (!animacoes.has(peca.id)) trocarForma();
+        if (!animado || !animacoes.has(peca.id)) userData.trocarForma();
         continue;
       }
       const origem = malha.position.clone();
@@ -180,7 +180,7 @@ export async function criarCena(area, aoTocar) {
       animar(peca.id, caiu ? 750 : 480, (t) => {
         malha.position.lerpVectors(origem, destino, suave(t));
         malha.position.y += Math.sin(Math.PI * t) * altura;
-        if (t === 1) trocarForma();
+        if (t === 1) userData.trocarForma();
       });
     }
     redesenhar();
@@ -238,12 +238,18 @@ export async function criarCena(area, aoTocar) {
     const sinal = vista === 'w' ? 1 : -1;
     animacoes.delete('camera');
     controles.target.set(0, 0, sinal * 12);
-    camera.position.set(0, (lado * 1.18) / abertura, (sinal * lado * 1.42) / abertura);
+    camera.position.set(0, (lado * 1.4) / abertura, (sinal * lado * 1.2) / abertura);
     controles.update();
     redesenhar();
   }
 
+  function concluirCamera() {
+    animacoes.get('camera')?.passo(1);
+    animacoes.delete('camera');
+  }
+
   function moverCamera(passo, duracao = 700) {
+    concluirCamera();
     const partida = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controles.target));
     const alvo = controles.target.clone();
     animar('camera', duracao, (t) => {
@@ -281,7 +287,7 @@ export async function criarCena(area, aoTocar) {
   }).observe(area);
 
   controles.addEventListener('change', redesenhar);
-  controles.addEventListener('start', () => animacoes.delete('camera'));
+  controles.addEventListener('start', concluirCamera);
   renderizador.setAnimationLoop(() => {
     const agora = performance.now();
     for (const [chave, { inicio: comeco, duracao, passo }] of animacoes) {

@@ -162,11 +162,12 @@ function tocar(casas) {
       partida.move({ from: selecionada, to: destino, promotion });
       selecionada = null;
       atualizar();
-      if (promotion) avisar('O peão chegou ao fim e virou dama.');
+      if (promotion) avisar('O peão chegou ao fim e virou rainha.');
       return;
     }
   }
-  const minha = casas.find((casa) => partida.get(casa)?.color === partida.turn());
+  const minhas = casas.filter((casa) => partida.get(casa)?.color === partida.turn());
+  const minha = minhas.find((casa) => jogadasDaCasa(casa).length) ?? minhas[0];
   if (minha && minha !== selecionada) {
     selecionada = minha;
     if (!jogadasDaCasa(minha).length) {
