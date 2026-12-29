@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Xadrez</title>
+  <script src="/lib/tailwind/index.global.js"></script>
+  <style type="text/tailwindcss">
+    @theme {
+      --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+      --color-tinta: #1b2224;
+      --color-apoio: #586467;
+      --color-linha: #d3d9da;
+      --color-papel: #f4f6f6;
+      --color-laranja: #e8590c;
+      --color-laranja-escuro: #b84407;
+      --color-perigo: #b3172b;
+    }
+    @layer base {
+      button, input[type="color"], input[type="checkbox"], label { cursor: pointer; }
+      button:disabled { cursor: default; }
+      :focus-visible { outline: 2px solid var(--color-laranja); outline-offset: 1px; }
+    }
+    @layer components {
+      .botao { @apply rounded-md border border-linha bg-white px-3 py-1.5 text-sm font-medium whitespace-nowrap hover:border-apoio disabled:opacity-50 disabled:hover:border-linha; }
+      .botao-forte { @apply rounded-md bg-laranja-escuro px-3 py-1.5 text-sm font-semibold whitespace-nowrap text-white hover:bg-tinta; }
+      .time { @apply flex items-center gap-3 rounded-md px-2 py-2 aria-[current=true]:bg-linha/60; }
+      .cor { @apply h-8 w-10 shrink-0 rounded-md border border-linha bg-white p-0.5; }
+      .janela { @apply m-auto w-80 rounded-lg bg-white p-5 text-tinta shadow-xl backdrop:bg-tinta/40; }
+    }
+  </style>
+  <script type="importmap">
+    { "imports": { "three": "/lib/three/build/three.module.js", "three/addons/": "/lib/three/examples/jsm/", "chess.js": "/lib/chess/chess.js" } }
+  </script>
+  <script type="module" src="/js/jogo.js"></script>
+</head>
+<body class="flex h-dvh overflow-hidden bg-papel text-tinta select-none">
+  <main class="relative min-w-0 flex-1">
+    <div id="cena" class="absolute inset-0 overflow-hidden [&>canvas]:block"></div>
+    <p id="carregando" class="absolute inset-0 grid place-items-center bg-[#dfe3e4] text-sm text-apoio">Arrumando as peças</p>
+    <div class="absolute bottom-4 left-4 flex gap-2">
+      <button id="menos" class="botao w-9 px-0" aria-label="Afastar" title="Afastar">&minus;</button>
+      <button id="mais" class="botao w-9 px-0" aria-label="Aproximar" title="Aproximar">+</button>
+      <button id="centralizar" class="botao">Centralizar</button>
+      <button id="virar" class="botao">Virar tabuleiro</button>
+    </div>
+    <p id="aviso" class="absolute top-4 left-1/2 -translate-x-1/2 rounded-md bg-tinta px-4 py-2 text-sm text-white shadow-lg" role="status" hidden></p>
+  </main>
+
+  <aside class="flex w-72 shrink-0 flex-col border-l border-linha bg-white">
+    <div class="px-5 py-5" aria-live="polite">
+      <h1 id="situacao" class="text-xl font-semibold"></h1>
+      <p id="detalhe" class="mt-0.5 text-sm text-apoio"></p>
+    </div>
+
+    <div class="border-t border-linha px-3 py-3">
+      <div id="linha-w" class="time">
+        <input id="cor-w" class="cor" type="color" aria-label="Cor das peças que começam">
+        <div class="min-w-0"><p id="time-w" class="truncate text-sm font-medium"></p><p class="text-xs text-apoio">Brancas, começam</p></div>
+      </div>
+      <div id="linha-b" class="time">
+        <input id="cor-b" class="cor" type="color" aria-label="Cor das peças que jogam em segundo">
+        <div class="min-w-0"><p id="time-b" class="truncate text-sm font-medium"></p><p class="text-xs text-apoio">Pretas</p></div>
+      </div>
+      <button id="inverter" class="botao mt-2 w-full" title="Troca qual time joga de brancas">Inverter times</button>
+    </div>
+
+    <div class="flex min-h-0 flex-1 flex-col border-t border-linha px-5 py-4">
+      <h2 class="mb-2 text-sm font-semibold">Jogadas</h2>
+      <div class="min-h-0 flex-1 overflow-y-auto">
+        <p id="sem-jogadas" class="text-sm text-apoio">Clique em uma peça para ver aonde ela pode ir.</p>
+        <div id="jogadas" class="grid grid-cols-[2.25rem_1fr_1fr] gap-y-1 text-sm tabular-nums"></div>
+      </div>
+    </div>
+
+    <div class="border-t border-linha px-5 py-4">
+      <label class="mb-3 flex items-center gap-2 text-sm">
+        <input id="virar-sempre" type="checkbox" class="accent-laranja"> Virar a cada jogada
+      </label>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="desfazer" class="botao">Desfazer</button>
+        <button id="nova" class="botao-forte">Nova partida</button>
+      </div>
+    </div>
+  </aside>
+
+  <dialog id="confirmar" class="janela" aria-labelledby="confirmar-titulo">
+    <form method="dialog">
+      <h2 id="confirmar-titulo" class="text-lg font-semibold">Começar de novo?</h2>
+      <p class="mt-1 text-sm text-apoio">A partida atual será perdida.</p>
+      <div class="mt-5 flex justify-end gap-2">
+        <button class="botao" value="nao">Continuar jogando</button>
+        <button class="botao-forte" value="sim">Nova partida</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="fim" class="janela" aria-labelledby="fim-titulo">
+    <form method="dialog">
+      <h2 id="fim-titulo" class="text-lg font-semibold"></h2>
+      <p id="fim-texto" class="mt-1 text-sm text-apoio"></p>
+      <div class="mt-5 flex justify-end gap-2">
+        <button class="botao" value="ver">Ver tabuleiro</button>
+        <button class="botao-forte" value="nova">Nova partida</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

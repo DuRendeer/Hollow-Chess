@@ -1,0 +1,319 @@
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const corUltima = '#e8590c';
+const corXeque = '#d6293e';
+const semMovimento = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const suave = (t) => t * t * (3 - 2 * t);
+const girar = (graus) => THREE.MathUtils.degToRad(graus);
+
+const corNaTela = (cor) => new THREE.Color(cor).lerp(new THREE.Color('#ffffff'), 0.03);
+
+export async function criarCena(area, aoTocar) {
+  const [dados, arquivo] = await Promise.all([
+    fetch('/pecas/pecas.json').then((resposta) => resposta.json()),
+    fetch('/pecas/pecas.bin').then((resposta) => resposta.arrayBuffer()),
+  ]);
+  const { casa, chao: alturaDoChao, lado } = dados;
+
+  const formas = dados.formas.map(({ escala, pontos, indices, posicao, normal, indice }) => {
+    const geometria = new THREE.BufferGeometry();
+    geometria.setAttribute('position', new THREE.BufferAttribute(new Int16Array(arquivo, posicao, pontos * 4), 4, true));
+    geometria.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(arquivo, normal, pontos * 4), 4, true));
+    geometria.setIndex(new THREE.BufferAttribute(new Uint32Array(arquivo, indice, indices), 1));
+    geometria.computeBoundingSphere();
+    return { geometria, escala };
+  });
+
+  const renderizador = new THREE.WebGLRenderer({ antialias: true });
+  renderizador.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderizador.shadowMap.enabled = true;
+  area.append(renderizador.domElement);
+
+  const cena = new THREE.Scene();
+  cena.background = new THREE.Color('#dfe3e4');
+  const camera = new THREE.PerspectiveCamera(35, 1, 5, 6000);
+  const controles = new OrbitControls(camera, renderizador.domElement);
+  controles.enableDamping = true;
+  controles.maxPolarAngle = Math.PI / 2 - 0.05;
+  controles.minDistance = 160;
+  controles.maxDistance = 2400;
+
+  const alcance = lado * 0.85;
+  const sol = new THREE.DirectionalLight('#ffffff', 2.4);
+  sol.position.set(alcance * 0.9, alcance * 1.8, alcance * 0.9);
+  sol.castShadow = true;
+  sol.shadow.mapSize.set(4096, 4096);
+  sol.shadow.bias = -0.0005;
+  sol.shadow.normalBias = 0.6;
+  Object.assign(sol.shadow.camera, { left: -alcance, right: alcance, top: alcance, bottom: -alcance, near: 1, far: alcance * 5 });
+  const contraluz = new THREE.DirectionalLight('#dbe8ff', 1.1);
+  contraluz.position.set(-300, 250, -350);
+  cena.add(new THREE.HemisphereLight('#ffffff', '#8d9696', 1.8), sol, contraluz);
+
+  const chao = new THREE.Mesh(
+    new THREE.PlaneGeometry(8000, 8000).rotateX(-Math.PI / 2),
+    new THREE.ShadowMaterial({ opacity: 0.16 }),
+  );
+  chao.position.y = alturaDoChao - 0.1;
+  chao.receiveShadow = true;
+  cena.add(chao);
+
+  let desenhar = true;
+  const redesenhar = () => { desenhar = true; };
+  const animacoes = new Map();
+
+  function animar(chave, duracao, passo) {
+    if (semMovimento) duracao = 0;
+    animacoes.set(chave, { inicio: performance.now(), duracao, passo });
+    redesenhar();
+  }
+
+  const posicaoDaCasa = (nome) => new THREE.Vector3(
+    (nome.charCodeAt(0) - 100.5) * casa, 0, (4.5 - Number(nome[1])) * casa,
+  );
+
+  function malhaDe(forma, material) {
+    const malha = new THREE.Mesh();
+    vestir(malha, forma);
+    malha.material = material;
+    malha.castShadow = true;
+    malha.receiveShadow = true;
+    cena.add(malha);
+    return malha;
+  }
+
+  function vestir(malha, forma) {
+    malha.geometry = formas[forma].geometria;
+    malha.scale.setScalar(formas[forma].escala);
+  }
+
+  function montarTabuleiro() {
+    const { espessura, claras, escuras, moldura, enfeites } = dados;
+    const base = new THREE.Mesh(
+      new THREE.BoxGeometry(casa * 8, espessura - 0.6, casa * 8).translate(0, -espessura / 2 - 0.3, 0),
+      new THREE.MeshStandardMaterial({ color: corNaTela(moldura.cor), roughness: 0.7 }),
+    );
+    const casas = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(casa, 1.2, casa).translate(0, -0.6, 0),
+      new THREE.MeshStandardMaterial({ roughness: 0.65 }),
+      64,
+    );
+    const matriz = new THREE.Matrix4();
+    for (let i = 0; i < 64; i++) {
+      const [coluna, linha] = [i % 8, Math.floor(i / 8)];
+      matriz.setPosition((coluna - 3.5) * casa, 0, (3.5 - linha) * casa);
+      casas.setMatrixAt(i, matriz);
+      casas.setColorAt(i, corNaTela((coluna + linha) % 2 ? claras : escuras));
+    }
+    casas.receiveShadow = true;
+    cena.add(base, casas);
+
+    const material = (cor, roughness) => new THREE.MeshStandardMaterial({ color: corNaTela(cor), roughness });
+    const corpo = material(moldura.cor, 0.8);
+    const relevo = material(moldura.cor, 0.55);
+    relevo.color.lerp(new THREE.Color('#ffffff'), 0.035);
+    malhaDe(moldura.corpo, corpo);
+    malhaDe(moldura.relevo, relevo);
+    malhaDe(moldura.letras, material(moldura.corLetras, 0.7));
+    for (const { x, z } of moldura.pes) malhaDe(moldura.pe, corpo).position.set(x, alturaDoChao, z);
+    const corEnfeites = material(moldura.corEnfeites, 0.55);
+    for (const { x, z, giro, forma } of enfeites) {
+      const malha = malhaDe(forma, corEnfeites);
+      malha.position.set(x, 0, z);
+      malha.rotation.y = girar(giro);
+    }
+  }
+  montarTabuleiro();
+
+  const materiais = {
+    w: new THREE.MeshStandardMaterial({ roughness: 0.55 }),
+    b: new THREE.MeshStandardMaterial({ roughness: 0.5 }),
+  };
+  const pecas = new Map();
+  let times = { w: 1, b: 2 };
+
+  function modeloDe({ id, cor, dama }) {
+    const time = times[cor];
+    const [primeira, segunda] = time === 1 ? [1, 2] : [8, 7];
+    const lugar = dama ? `d${primeira}` : id[0] + ('18'.includes(id[1]) ? primeira : segunda);
+    return dados.pecas.find((peca) => peca.time === time && peca.casa === lugar);
+  }
+
+  function lugarDe({ cor, casa: nome, fora }) {
+    if (nome) return posicaoDaCasa(nome);
+    const sinal = cor === 'b' ? 1 : -1;
+    const [fileira, vaga] = [Math.floor(fora / 8), fora % 8];
+    return new THREE.Vector3(sinal * (lado / 2 + 45 + fileira * 62), alturaDoChao, sinal * (3.5 - vaga) * casa);
+  }
+
+  function mostrar(estado, animado) {
+    for (const peca of estado) {
+      let malha = pecas.get(peca.id);
+      const modelo = modeloDe(peca);
+      if (!malha) {
+        malha = malhaDe(modelo.forma, materiais[peca.cor]);
+        malha.userData = { id: peca.id };
+        pecas.set(peca.id, malha);
+      }
+      const { userData } = malha;
+      const destino = lugarDe(peca);
+      const giro = girar((peca.cor === 'w' ? 180 : 0) + modelo.giro);
+      const trocarForma = () => {
+        vestir(malha, modelo.forma);
+        malha.rotation.y = giro;
+      };
+      const mudou = !userData.destino?.equals(destino);
+      userData.casa = peca.casa;
+      userData.destino = destino;
+      if (!mudou || !animado) {
+        if (mudou) {
+          animacoes.delete(peca.id);
+          malha.position.copy(destino);
+        }
+        if (!animacoes.has(peca.id)) trocarForma();
+        continue;
+      }
+      const origem = malha.position.clone();
+      const caiu = !peca.casa;
+      const altura = caiu ? 130 : 26 + origem.distanceTo(destino) * 0.12;
+      animar(peca.id, caiu ? 750 : 480, (t) => {
+        malha.position.lerpVectors(origem, destino, suave(t));
+        malha.position.y += Math.sin(Math.PI * t) * altura;
+        if (t === 1) trocarForma();
+      });
+    }
+    redesenhar();
+  }
+
+  const marcas = new THREE.Group();
+  cena.add(marcas);
+  const quadrado = new THREE.PlaneGeometry(casa, casa).rotateX(-Math.PI / 2);
+  const ponto = new THREE.CircleGeometry(casa * 0.15, 32).rotateX(-Math.PI / 2);
+  const anel = new THREE.RingGeometry(casa * 0.43, casa * 0.49, 64).rotateX(-Math.PI / 2);
+  const tinta = (cor, opacity) => new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity, depthWrite: false });
+  const tintas = { ultima: tinta(corUltima, 0.3), xeque: tinta(corXeque, 0.75), jogada: tinta(corUltima, 0.95) };
+
+  function marcar({ selecionada, jogadas = [], ultima = [], xeque }) {
+    marcas.clear();
+    const por = (geometria, material, nome, y) => {
+      const marca = new THREE.Mesh(geometria, material);
+      marca.position.copy(posicaoDaCasa(nome)).setY(y);
+      marcas.add(marca);
+    };
+    ultima.forEach((nome) => por(quadrado, tintas.ultima, nome, 0.2));
+    if (xeque) por(quadrado, tintas.xeque, xeque, 0.25);
+    if (selecionada) por(anel, tintas.jogada, selecionada, 0.35);
+    jogadas.forEach(({ casa: nome, captura }) => por(captura ? anel : ponto, tintas.jogada, nome, 0.35));
+    redesenhar();
+  }
+
+  const raio = new THREE.Raycaster();
+  const mesa = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  function casasNoPonto({ clientX, clientY }) {
+    const caixa = renderizador.domElement.getBoundingClientRect();
+    raio.setFromCamera(new THREE.Vector2(
+      ((clientX - caixa.left) / caixa.width) * 2 - 1,
+      -((clientY - caixa.top) / caixa.height) * 2 + 1,
+    ), camera);
+    const daPeca = raio.intersectObjects([...pecas.values()], false)[0]?.object.userData.casa;
+    const alvo = raio.ray.intersectPlane(mesa, new THREE.Vector3());
+    const coluna = alvo ? Math.floor(alvo.x / casa + 4) : -1;
+    const linha = alvo ? Math.floor(4 - alvo.z / casa) : -1;
+    const dentro = coluna >= 0 && coluna < 8 && linha >= 0 && linha < 8;
+    return [daPeca, dentro ? 'abcdefgh'[coluna] + (linha + 1) : null].filter(Boolean);
+  }
+
+  let inicio = null;
+  const tela = renderizador.domElement;
+  tela.addEventListener('pointerdown', ({ clientX, clientY }) => { inicio = [clientX, clientY]; });
+  tela.addEventListener('pointerup', (evento) => {
+    if (!inicio || evento.button !== 0) return;
+    if (Math.hypot(evento.clientX - inicio[0], evento.clientY - inicio[1]) < 5) aoTocar(casasNoPonto(evento));
+  });
+
+  let vista = 'w';
+  function enquadrar() {
+    const abertura = Math.min(1, camera.aspect / 1.3);
+    const sinal = vista === 'w' ? 1 : -1;
+    animacoes.delete('camera');
+    controles.target.set(0, 0, sinal * 12);
+    camera.position.set(0, (lado * 1.18) / abertura, (sinal * lado * 1.42) / abertura);
+    controles.update();
+    redesenhar();
+  }
+
+  function moverCamera(passo, duracao = 700) {
+    const partida = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controles.target));
+    const alvo = controles.target.clone();
+    animar('camera', duracao, (t) => {
+      const giro = partida.clone();
+      passo(giro, suave(t), alvo);
+      camera.position.setFromSpherical(giro).add(controles.target);
+    });
+  }
+
+  function virar(cor) {
+    if (vista === cor) return;
+    vista = cor;
+    moverCamera((giro, t, alvo) => {
+      giro.theta += Math.PI * t;
+      controles.target.set(alvo.x * (1 - 2 * t), alvo.y, alvo.z * (1 - 2 * t));
+    });
+  }
+
+  function zoom(fator) {
+    moverCamera((giro, t) => {
+      giro.radius = THREE.MathUtils.clamp(giro.radius * (1 + (fator - 1) * t), controles.minDistance, controles.maxDistance);
+    }, 220);
+  }
+
+  let largura = 0;
+  new ResizeObserver(() => {
+    const primeira = !largura;
+    largura = area.clientWidth;
+    if (!largura || !area.clientHeight) return;
+    renderizador.setSize(largura, area.clientHeight);
+    camera.aspect = largura / area.clientHeight;
+    camera.updateProjectionMatrix();
+    if (primeira) enquadrar();
+    renderizador.render(cena, camera);
+  }).observe(area);
+
+  controles.addEventListener('change', redesenhar);
+  controles.addEventListener('start', () => animacoes.delete('camera'));
+  renderizador.setAnimationLoop(() => {
+    const agora = performance.now();
+    for (const [chave, { inicio: comeco, duracao, passo }] of animacoes) {
+      const t = duracao ? Math.min(1, (agora - comeco) / duracao) : 1;
+      passo(Math.max(0, t));
+      if (t === 1) animacoes.delete(chave);
+      desenhar = true;
+    }
+    controles.update();
+    if (!desenhar) return;
+    desenhar = false;
+    renderizador.render(cena, camera);
+  });
+
+  return {
+    dados,
+    mostrar,
+    marcar,
+    enquadrar,
+    virar,
+    zoom,
+    nomeDe: (peca) => modeloDe(peca).nome,
+    pintar(cores) {
+      for (const cor of 'wb') materiais[cor].color.copy(corNaTela(cores[cor]));
+      redesenhar();
+    },
+    trocarTimes(novos) { times = novos; },
+    vista: () => vista,
+    pontoDaCasa(nome) {
+      const ponto2d = posicaoDaCasa(nome).project(camera);
+      const caixa = tela.getBoundingClientRect();
+      return [caixa.left + ((ponto2d.x + 1) / 2) * caixa.width, caixa.top + ((1 - ponto2d.y) / 2) * caixa.height];
+    },
+  };
+}
