@@ -7,7 +7,7 @@
   "main": "principal.js",
   "scripts": {
     "start": "electron .",
-    "gerar": "electron-packager . Xadrez --platform=win32 --arch=x64 --out=programa --overwrite --asar --icon=icone.ico --ignore=\"^/programa\" --ignore=\"three/(src|examples/(?!jsm))\""
+    "gerar": "electron-packager . \"Hollow Chess\" --platform=win32 --arch=x64 --out=programa --overwrite --asar --icon=icone.ico --ignore=\"^/programa\" --ignore=\"three/(src|examples/(?!jsm))\""
   },
   "dependencies": {
     "@tailwindcss/browser": "^4.3.5",

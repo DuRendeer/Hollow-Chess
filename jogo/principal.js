@@ -1,7 +1,8 @@
-import { app, BrowserWindow, Menu, protocol } from 'electron';
+import { app, BrowserWindow, ipcMain, Menu, protocol } from 'electron';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { criarRede } from './rede.js';
 
 const raiz = path.dirname(fileURLToPath(import.meta.url));
 const pastas = {
@@ -41,10 +42,22 @@ async function responder({ url }) {
   }
 }
 
+function ligarRede() {
+  const rede = criarRede((evento) => {
+    const [janela] = BrowserWindow.getAllWindows();
+    janela?.webContents.send('rede:evento', evento);
+  });
+  ipcMain.handle('rede:criar', (_, dados) => rede.criar(dados));
+  ipcMain.handle('rede:entrar', (_, dados) => rede.entrar(dados));
+  ipcMain.on('rede:enviar', (_, mensagem) => rede.enviar(mensagem));
+  ipcMain.on('rede:sair', () => rede.sair());
+}
+
 function abrirJanela() {
   const janela = new BrowserWindow({
     width: 1360, height: 860, minWidth: 900, minHeight: 600,
-    show: false, backgroundColor: '#dfe3e4', title: 'Xadrez', icon: path.join(raiz, 'icone.ico'),
+    show: false, backgroundColor: '#08090b', title: 'Hollow Chess', icon: path.join(raiz, 'icone.ico'),
+    webPreferences: { preload: path.join(raiz, 'ponte.cjs') },
   });
   janela.once('ready-to-show', () => janela.show());
   janela.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -69,5 +82,6 @@ app.on('window-all-closed', () => app.quit());
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
   protocol.handle('jogo', responder);
+  ligarRede();
   abrirJanela();
 });
