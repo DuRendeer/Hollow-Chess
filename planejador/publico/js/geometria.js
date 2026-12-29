@@ -4,7 +4,6 @@ import { carregarFonte, extensaoDe, soPosicoes } from './modelos.js';
 
 export const furo = { raio: 3.1, naBase: 2.6, naMoldura: 5.4 };
 export const fundoDoLado = 34;
-const encaixe = 1;
 const limiteSuavizar = 450000;
 
 const nomesDeChao = /floor|ground|platform|pedestal|plinth|backdrop/i;
@@ -272,6 +271,7 @@ export async function montarGeometria(peca, versao, completo = false) {
 
   const fonte = peca.arquivo && await carregarFonte(peca.arquivo, versao, completo);
   const alturaBase = peca.usarBase ? peca.alturaBase : 0;
+  const encaixe = Math.min(peca.afundar, alturaBase - 0.5);
   const alturaModelo = Math.max(peca.altura - alturaBase + (peca.usarBase ? encaixe : 0), 1);
 
   let modelo;

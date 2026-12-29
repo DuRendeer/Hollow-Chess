@@ -8,12 +8,12 @@
     {
       "id": 1,
       "nome": "Infecção Branco",
-      "cor": "#f1ece1"
+      "cor": "#ffffff"
     },
     {
       "id": 2,
       "nome": "Vazio Preto",
-      "cor": "#343a3f"
+      "cor": "#000000"
     }
   ],
   "pecas": [
@@ -68,7 +68,10 @@
         "Raindrop021",
         "Raindrop022",
         "Raindrop023"
-      ]
+      ],
+      "moverX": 0,
+      "moverZ": 0,
+      "afundar": 1
     },
     {
       "id": "time1-cavalo1",
@@ -94,7 +97,10 @@
       "giro": -30,
       "partesOcultas": [
         "Floor"
-      ]
+      ],
+      "moverX": 0,
+      "moverZ": 0,
+      "afundar": 1
     },
     {
       "id": "time1-bispo1",
@@ -128,7 +134,10 @@
         "Body011",
         "Floor001",
         "Floor370"
-      ]
+      ],
+      "moverX": 0,
+      "moverZ": 0,
+      "afundar": 1
     },
     {
       "id": "time1-dama1",
@@ -197,7 +206,10 @@
         "Sphere020",
         "Sphere021",
         "Mball008"
-      ]
+      ],
+      "moverX": 0,
+      "moverZ": 0,
+      "afundar": 1
     },
     {
       "id": "time1-rei1",
@@ -224,7 +236,10 @@
       "partesOcultas": [
         "Correntes no corpo",
         "Correntes de cima"
-      ]
+      ],
+      "moverX": 0,
+      "moverZ": 0,
+      "afundar": 1
     },
     {
       "id": "time1-bispo2",
@@ -257,7 +272,10 @@
         "LumaflyTop",
         "PostPole001",
         "Flowers001"
-      ]
+      ],
+      "moverX": 0,
+      "moverZ": 0,
+      "afundar": 1
     },
     {
       "id": "time1-cavalo2",
@@ -283,7 +301,10 @@
       "giro": -30,
       "partesOcultas": [
         "Floor"
-      ]
+      ],
+      "moverX": 0,
+      "moverZ": 0,
+      "afundar": 1
     },
     {
       "id": "time1-torre2",
@@ -336,7 +357,10 @@
         "Raindrop021",
         "Raindrop022",
         "Raindrop023"
-      ]
+      ],
+      "moverX": 0,
+      "moverZ": 0,
+      "afundar": 1
     },
     {
       "id": "time1-peao1",
@@ -362,7 +386,10 @@
       "giro": 0,
       "partesOcultas": [
         "Floor"
-      ]
+      ],
+      "moverX": 0,
+      "moverZ": 0,
+      "afundar": 1
     },
     {
       "id": "time1-peao2",
@@ -388,7 +415,10 @@
       "giro": 0,
       "partesOcultas": [
         "Floor"
-      ]
+      ],
+      "moverX": 0,
+      "moverZ": 0,
+      "afundar": 1
     },
     {
       "id": "time1-peao3",
@@ -414,7 +444,10 @@
       "giro": 0,
       "partesOcultas": [
         "Floor"
-      ]
+      ],
+      "moverX": 0,
+      "moverZ": 0,
+      "afundar": 1
     },
     {
       "id": "time1-peao4",
@@ -440,7 +473,10 @@
       "giro": 0,
       "partesOcultas": [
         "Floor"
-      ]
+      ],
+      "moverX": 0,
+      "moverZ": 0,
+      "afundar": 1
     },
     {
       "id": "time1-peao5",
@@ -466,7 +502,10 @@
       "giro": 0,
       "partesOcultas": [
         "Floor"
-      ]
+      ],
+      "moverX": 0,
+      "moverZ": 0,
+      "afundar": 1
     },
     {
       "id": "time1-peao6",
@@ -492,7 +531,10 @@
       "giro": 0,
       "partesOcultas": [
         "Floor"
-      ]
+      ],
+      "moverX": 0,
+      "moverZ": 0,
+      "afundar": 1
     },
     {
       "id": "time1-peao7",
@@ -518,7 +560,10 @@
       "giro": 0,
       "partesOcultas": [
         "Floor"
-      ]
+      ],
+      "moverX": 0,
+      "moverZ": 0,
+      "afundar": 1
     },
     {
       "id": "time1-peao8",
@@ -544,7 +589,10 @@
       "giro": 0,
       "partesOcultas": [
         "Floor"
-      ]
+      ],
+      "moverX": 0,
+      "moverZ": 0,
+      "afundar": 1
     },
     {
       "id": "time2-torre1",
@@ -572,7 +620,8 @@
         "Floor"
       ],
       "moverX": -11,
-      "moverZ": 8.5
+      "moverZ": 8.5,
+      "afundar": 1
     },
     {
       "id": "time2-cavalo1",
@@ -607,7 +656,10 @@
         "Body",
         "ArmRight",
         "ArmLeft"
-      ]
+      ],
+      "moverX": 0,
+      "moverZ": 0,
+      "afundar": 1
     },
     {
       "id": "time2-bispo1",
@@ -617,8 +669,8 @@
       "casa": "c8",
       "nome": "Lurien",
       "ideia": "",
-      "etapa": "ideia",
-      "arquivo": null,
+      "etapa": "pronta",
+      "arquivo": "Lurien.glb",
       "modoSvg": "placa",
       "altura": 70,
       "base": 33,
@@ -630,7 +682,10 @@
         "y": 0,
         "z": 0
       },
-      "giro": 0
+      "giro": 0,
+      "moverX": 0,
+      "moverZ": 0,
+      "afundar": 3.5
     },
     {
       "id": "time2-dama1",
@@ -653,7 +708,10 @@
         "y": 0,
         "z": 0
       },
-      "giro": -45
+      "giro": -45,
+      "moverX": 0,
+      "moverZ": 0,
+      "afundar": 1
     },
     {
       "id": "time2-rei1",
@@ -663,11 +721,11 @@
       "casa": "e8",
       "nome": "Rei Palido",
       "ideia": "",
-      "etapa": "modelando",
-      "arquivo": null,
+      "etapa": "pronta",
+      "arquivo": "ReiPalido-cabeca-colada.glb",
       "modoSvg": "placa",
       "altura": 95,
-      "base": 38,
+      "base": 48,
       "usarBase": true,
       "alturaBase": 4,
       "espessura": 8,
@@ -676,7 +734,10 @@
         "y": 0,
         "z": 0
       },
-      "giro": 0
+      "giro": 0,
+      "moverX": 0,
+      "moverZ": 0.5,
+      "afundar": 1
     },
     {
       "id": "time2-bispo2",
@@ -686,8 +747,8 @@
       "casa": "f8",
       "nome": "Professora",
       "ideia": "",
-      "etapa": "ideia",
-      "arquivo": null,
+      "etapa": "pronta",
+      "arquivo": "Monomon-pernas-reforcadas.glb",
       "modoSvg": "placa",
       "altura": 70,
       "base": 33,
@@ -699,7 +760,10 @@
         "y": 0,
         "z": 0
       },
-      "giro": 0
+      "giro": 0,
+      "moverX": 0,
+      "moverZ": 0,
+      "afundar": 3.5
     },
     {
       "id": "time2-cavalo2",
@@ -725,7 +789,10 @@
       "giro": 45,
       "partesOcultas": [
         "Floor"
-      ]
+      ],
+      "moverX": 0,
+      "moverZ": 0,
+      "afundar": 1
     },
     {
       "id": "time2-torre2",
@@ -753,7 +820,8 @@
         "Floor"
       ],
       "moverX": -11,
-      "moverZ": 8.5
+      "moverZ": 8.5,
+      "afundar": 1
     },
     {
       "id": "time2-peao1",
@@ -776,7 +844,10 @@
         "y": 270,
         "z": 0
       },
-      "giro": 0
+      "giro": 0,
+      "moverX": 0,
+      "moverZ": 0,
+      "afundar": 1
     },
     {
       "id": "time2-peao2",
@@ -799,7 +870,10 @@
         "y": 270,
         "z": 0
       },
-      "giro": 0
+      "giro": 0,
+      "moverX": 0,
+      "moverZ": 0,
+      "afundar": 1
     },
     {
       "id": "time2-peao3",
@@ -822,7 +896,10 @@
         "y": 270,
         "z": 0
       },
-      "giro": 0
+      "giro": 0,
+      "moverX": 0,
+      "moverZ": 0,
+      "afundar": 1
     },
     {
       "id": "time2-peao4",
@@ -845,7 +922,10 @@
         "y": 270,
         "z": 0
       },
-      "giro": 0
+      "giro": 0,
+      "moverX": 0,
+      "moverZ": 0,
+      "afundar": 1
     },
     {
       "id": "time2-peao5",
@@ -868,7 +948,10 @@
         "y": 270,
         "z": 0
       },
-      "giro": 0
+      "giro": 0,
+      "moverX": 0,
+      "moverZ": 0,
+      "afundar": 1
     },
     {
       "id": "time2-peao6",
@@ -891,7 +974,10 @@
         "y": 270,
         "z": 0
       },
-      "giro": 0
+      "giro": 0,
+      "moverX": 0,
+      "moverZ": 0,
+      "afundar": 1
     },
     {
       "id": "time2-peao7",
@@ -914,7 +1000,10 @@
         "y": 270,
         "z": 0
       },
-      "giro": 0
+      "giro": 0,
+      "moverX": 0,
+      "moverZ": 0,
+      "afundar": 1
     },
     {
       "id": "time2-peao8",
@@ -937,10 +1026,13 @@
         "y": 270,
         "z": 0
       },
-      "giro": 0
+      "giro": 0,
+      "moverX": 0,
+      "moverZ": 0,
+      "afundar": 1
     }
   ],
-  "editadoEm": 1798475641466,
+  "editadoEm": 1798581313746,
   "moldura": {
     "ligada": true,
     "largura": 50,
@@ -1049,7 +1141,10 @@
         "pCube104 aiStandardSurface3",
         "pCube105 aiStandardSurface3",
         "pCube106 aiStandardSurface3"
-      ]
+      ],
+      "moverX": 0,
+      "moverZ": 0,
+      "afundar": 1
     },
     {
       "id": "time3-canto-h1",
@@ -1145,7 +1240,10 @@
         "pCube104 aiStandardSurface3",
         "pCube105 aiStandardSurface3",
         "pCube106 aiStandardSurface3"
-      ]
+      ],
+      "moverX": 0,
+      "moverZ": 0,
+      "afundar": 1
     },
     {
       "id": "time3-canto-a8",
@@ -1241,7 +1339,10 @@
         "pCube104 aiStandardSurface3",
         "pCube105 aiStandardSurface3",
         "pCube106 aiStandardSurface3"
-      ]
+      ],
+      "moverX": 0,
+      "moverZ": 0,
+      "afundar": 1
     },
     {
       "id": "time3-canto-h8",
@@ -1337,7 +1438,10 @@
         "pCube104 aiStandardSurface3",
         "pCube105 aiStandardSurface3",
         "pCube106 aiStandardSurface3"
-      ]
+      ],
+      "moverX": 0,
+      "moverZ": 0,
+      "afundar": 1
     },
     {
       "id": "time3-lado-branco",
@@ -1434,7 +1538,10 @@
         "pCube104 aiStandardSurface3",
         "pCube105 aiStandardSurface3",
         "pCube106 aiStandardSurface3"
-      ]
+      ],
+      "moverX": 0,
+      "moverZ": 0,
+      "afundar": 1
     },
     {
       "id": "time3-lado-preto",
@@ -1531,7 +1638,10 @@
         "pCube104 aiStandardSurface3",
         "pCube105 aiStandardSurface3",
         "pCube106 aiStandardSurface3"
-      ]
+      ],
+      "moverX": 0,
+      "moverZ": 0,
+      "afundar": 1
     },
     {
       "id": "time3-lado-esquerdo",
@@ -1562,7 +1672,10 @@
         "Jar Linework001 Blacklines",
         "Cube004 Blacklines",
         "Plane003 Blacklines"
-      ]
+      ],
+      "moverX": 0,
+      "moverZ": 0,
+      "afundar": 1
     },
     {
       "id": "time3-lado-direito",
@@ -1593,7 +1706,10 @@
         "Jar Linework001 Blacklines",
         "Cube004 Blacklines",
         "Plane003 Blacklines"
-      ]
+      ],
+      "moverX": 0,
+      "moverZ": 0,
+      "afundar": 1
     }
   ]
 }

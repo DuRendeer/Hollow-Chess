@@ -57,6 +57,7 @@ export function completarProjeto(projeto) {
   for (const peca of [...projeto.pecas, ...projeto.enfeites]) {
     peca.moverX ??= 0;
     peca.moverZ ??= 0;
+    peca.afundar ??= 1;
   }
   return projeto;
 }
