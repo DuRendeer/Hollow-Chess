@@ -413,6 +413,25 @@ function ligarNumero(id, destino, campo, depois) {
   $(id).addEventListener('change', (evento) => { evento.target.value = destino()[campo]; });
 }
 
+function ehClara(cor) {
+  const [r, g, b] = [1, 3, 5].map((inicio) => parseInt(cor.slice(inicio, inicio + 2), 16));
+  return r * 0.3 + g * 0.59 + b * 0.11 > 127;
+}
+
+function inverterCores() {
+  const [um, dois] = projeto.times;
+  [um.cor, dois.cor] = [dois.cor, um.cor];
+  if (ehClara(um.cor) !== ehClara(dois.cor)) {
+    for (const time of projeto.times) {
+      time.nome = time.nome.replace(/branco|preto/i, ehClara(time.cor) ? 'Branco' : 'Preto');
+    }
+  }
+  salvar();
+  mostrarLista();
+  mostrarPainel();
+  cena.pintar();
+}
+
 function ligarEventos() {
   $('abas-times').addEventListener('click', ({ target }) => {
     const time = Number(target.closest('button')?.dataset.valor);
@@ -551,6 +570,7 @@ function ligarEventos() {
 
   $('visao').addEventListener('click', ({ target }) => target.dataset.valor && mudarVisao(target.dataset.valor));
   $('recentrar').addEventListener('click', cena.enquadrar);
+  $('inverter').addEventListener('click', inverterCores);
   $('nomes').addEventListener('change', ({ target }) => cena.nomes(target.checked));
   $('baixar').addEventListener('click', baixarStl);
   $('copiar').addEventListener('click', copiarParaIguais);
