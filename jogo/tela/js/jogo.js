@@ -151,7 +151,7 @@ function mostrarMusica() {
 }
 
 function mostrarPainel() {
-  const fim = resultado();
+  const fim = resultado() ?? (mesa?.acabou ? ['Partida encerrada', mesa.acabou] : null);
   const vez = partida.turn();
   $('situacao').textContent = fim ? fim[0] : `Vez de ${timeDe(vez)}`;
   const deQuem = !mesa ? `Jogam as ${nomesDasCores[vez]}` : vez === mesa.cor ? 'É a sua vez' : `Esperando ${mesa.nome}`;

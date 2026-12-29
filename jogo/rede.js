@@ -15,10 +15,12 @@ const nomeCurto = (nome) => String(nome ?? '').trim().slice(0, 20) || 'Jogador';
 const pergunta = (codigo) => `hollow-chess procura ${codigo}`;
 const resposta = (codigo) => `hollow-chess aqui ${codigo}`;
 
+const daCasa = ({ address }) => /^(192\.168|10|172\.(1[6-9]|2\d|3[01]))\./.test(address);
 const redesDoPC = () => Object.entries(os.networkInterfaces())
   .filter(([nome]) => !/vEthernet|VirtualBox|VMware|WSL/i.test(nome))
   .flatMap(([, enderecos]) => enderecos)
-  .filter(({ family, internal, address }) => family === 'IPv4' && !internal && !address.startsWith('169.254.'));
+  .filter(({ family, internal, address }) => family === 'IPv4' && !internal && !/^(169\.254|192\.168\.56)\./.test(address))
+  .sort((a, b) => daCasa(b) - daCasa(a));
 
 function enderecoDeTodos({ address, netmask }) {
   const mascara = netmask.split('.').map(Number);
@@ -163,7 +165,7 @@ export function criarRede(avisar) {
     anuncio.on('error', () => {});
     linhaAtual = () => convidado?.linha;
     encerrar = fechar;
-    return { codigo, enderecos: redesDoPC().map(({ address }) => address) };
+    return { codigo, enderecos: redesDoPC().map((rede) => `${rede.address}${daCasa(rede) ? '' : ' (VPN)'}`) };
   }
 
   async function entrar({ nome, codigo, endereco, id }) {
