@@ -7,7 +7,8 @@
   "main": "principal.js",
   "scripts": {
     "start": "electron .",
-    "gerar": "electron-packager . \"Hollow Chess\" --platform=win32 --arch=x64 --out=programa --overwrite --asar --icon=icone.ico --ignore=\"^/programa\" --ignore=\"three/(src|examples/(?!jsm))\""
+    "gerar": "electron-packager . \"Hollow Chess\" --platform=win32 --arch=x64 --out=programa --overwrite --asar --icon=icone.ico --ignore=\"^/(programa|instalador)\" --ignore=\"three/(src|examples/(?!jsm))\"",
+    "instalador": "npm run gerar && electron-builder --win nsis --x64 --prepackaged \"programa/Hollow Chess-win32-x64\" --publish never"
   },
   "dependencies": {
     "@tailwindcss/browser": "^4.3.5",
@@ -16,6 +17,41 @@
   },
   "devDependencies": {
     "@electron/packager": "^20.3.1",
-    "electron": "^45.8.2"
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "description": "Hollow Chess",
+  "author": "DuRendeer",
+  "build": {
+    "compression": "normal",
+    "appId": "com.durendeer.hollowchess",
+    "productName": "Hollow Chess",
+    "directories": {
+      "output": "programa",
+      "buildResources": "instalador"
+    },
+    "win": {
+      "icon": "icone.ico"
+    },
+    "nsis": {
+      "artifactName": "Instalar Hollow Chess.${ext}",
+      "oneClick": false,
+      "perMachine": false,
+      "selectPerMachineByDefault": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Hollow Chess",
+      "installerIcon": "icone.ico",
+      "uninstallerIcon": "icone.ico",
+      "installerSidebar": "instalador/lateral.bmp",
+      "uninstallerSidebar": "instalador/lateral.bmp",
+      "installerLanguages": [
+        "pt_BR"
+      ],
+      "language": "1046",
+      "deleteAppDataOnUninstall": false,
+      "differentialPackage": false
+    }
   }
 }
