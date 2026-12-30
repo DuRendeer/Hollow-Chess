@@ -129,8 +129,8 @@ export function criarRede(avisar) {
         const anterior = convidado;
         convidado = { id: mensagem.id, linha };
         anterior?.linha.fechar();
-        linha.enviar({ tipo: 'bem-vindo', nome: nomeCurto(nome) });
-        avisar({ tipo: 'entrou', nome: nomeCurto(mensagem.nome) });
+        linha.enviar({ tipo: 'bem-vindo', nome: nomeCurto(nome), conversa: true });
+        avisar({ tipo: 'entrou', nome: nomeCurto(mensagem.nome), conversa: mensagem.conversa === true });
       }, () => {
         clearTimeout(prazo);
         if (convidado?.linha !== linha) return;
@@ -193,7 +193,7 @@ export function criarRede(avisar) {
             clearTimeout(prazo);
             aceito = true;
             linha = esta;
-            avisar({ tipo: 'entrou', nome: nomeCurto(mensagem.nome) });
+            avisar({ tipo: 'entrou', nome: nomeCurto(mensagem.nome), conversa: mensagem.conversa === true });
             resolver(null);
           } else {
             motivo = mensagem.motivo ?? motivo;
@@ -207,7 +207,7 @@ export function criarRede(avisar) {
           avisar({ tipo: 'caiu' });
           voltar();
         });
-        soquete.on('connect', () => esta.enviar({ tipo: 'entrar', versao, codigo, id, nome: nomeCurto(nome) }));
+        soquete.on('connect', () => esta.enviar({ tipo: 'entrar', versao, codigo, id, nome: nomeCurto(nome), conversa: true }));
       });
     }
 

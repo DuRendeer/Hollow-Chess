@@ -17,6 +17,7 @@ Só que eu gostei tanto de ver o tabuleiro montado na tela que quis jogar nele. 
 
 - Todas as regras: roque, en passant, promoção, xeque, mate e empates
 - Dois jogadores no mesmo PC ou em dois PCs na mesma rede, com um código de 4 letras
+- Chat na partida em rede, com frases rápidas
 - Câmera livre, com giro e zoom
 - Cores dos times à sua escolha
 - Desfazer, reiniciar e continuar a partida de onde parou
@@ -46,7 +47,7 @@ npm start
 
 `npm run instalador` gera o instalador em `jogo/programa`.
 
-Teclas: `M` menu, `O` opções, `Ctrl+Z` desfazer, `F11` tela cheia.
+Teclas: `M` menu, `O` opções, `Enter` chat, `Ctrl+Z` desfazer, `F11` tela cheia.
 
 ## O planejador
 

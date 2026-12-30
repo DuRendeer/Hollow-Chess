@@ -51,7 +51,16 @@
         .painel:not([hidden]) { animation: chegar 420ms cubic-bezier(.22, 1, .36, 1); }
         @keyframes chegar { from { opacity: 0; translate: 0 10px; } }
       }
+      .balao { @apply w-fit max-w-[88%] shrink-0 rounded-sm border px-2 py-1 text-sm wrap-anywhere select-text; }
       .rolagem { scrollbar-width: thin; scrollbar-color: #5b6163 transparent; }
+    }
+    @media (max-height: 800px) {
+      .menu:has(#conversa:not([hidden])) {
+        .enfeite { display: none; }
+        > div { padding-block: 8px; }
+        .time { padding-block: 2px; }
+        #situacao { margin-top: 0; }
+      }
     }
   </style>
   <script type="importmap">
@@ -81,7 +90,13 @@
       </div>
       <button id="alternar-opcoes" class="botao" aria-controls="opcoes" title="Tecla O"></button>
     </div>
-    <button id="abrir-menu" class="botao surgir absolute top-4 right-4" aria-controls="menu" title="Tecla M"><span id="vez" class="mr-3 font-titulo"></span><span class="text-xs text-nevoa">Mostrar menu</span></button>
+    <button id="abrir-menu" class="botao surgir absolute top-4 right-4" aria-controls="menu" title="Tecla M"><span id="vez" class="mr-3 font-titulo"></span><span class="text-xs text-nevoa">Mostrar menu</span><span id="novas" class="ml-3 rounded-sm bg-osso px-1.5 py-0.5 text-xs font-semibold text-noite" hidden></span></button>
+    <div class="absolute top-16 right-4 z-10 w-72" role="status">
+      <button id="recado" class="painel block w-full rounded-sm border border-osso/50 bg-noite px-4 py-3 text-left shadow-lg hover:border-osso" title="Responder" hidden>
+        <span id="recado-nome" class="block truncate text-xs text-nevoa"></span>
+        <span id="recado-texto" class="mt-0.5 line-clamp-3 text-sm wrap-anywhere"></span>
+      </button>
+    </div>
     <div class="pointer-events-none absolute inset-x-0 top-4 z-10 flex flex-col items-center gap-2" role="status">
       <p id="conexao" class="rounded-sm border border-perigo/60 bg-noite px-4 py-2 text-sm text-perigo shadow-lg" hidden></p>
       <p id="aviso" class="rounded-sm border border-osso/50 bg-noite px-4 py-2 text-sm shadow-lg" hidden></p>
@@ -183,13 +198,26 @@
       <button id="inverter" class="botao mt-3 w-full" title="Troca qual time joga de brancas">Inverter times</button>
     </div>
 
-    <div class="flex min-h-0 flex-1 flex-col border-t border-osso/20 px-5 py-4">
+    <div class="flex min-h-0 flex-1 flex-col border-t border-osso/20 px-5 py-4 has-[+#conversa:not([hidden])]:py-2">
       <h2 class="mb-2 font-titulo text-base">Jogadas</h2>
       <div class="rolagem min-h-0 flex-1 overflow-y-auto">
         <p id="sem-jogadas" class="text-sm text-nevoa">Clique em uma peça para ver aonde ela pode ir.</p>
         <div id="jogadas" class="grid grid-cols-[2.25rem_1fr_1fr] gap-y-1 text-sm text-nevoa tabular-nums"></div>
       </div>
     </div>
+
+    <section id="conversa" class="flex min-h-0 flex-[2] flex-col border-t border-osso/20 px-5 py-2" aria-labelledby="conversa-titulo" hidden>
+      <div class="mb-1 flex items-baseline justify-between">
+        <h2 id="conversa-titulo" class="font-titulo text-base">Conversa</h2>
+        <button id="ver-frases" class="px-1 text-xs text-nevoa hover:text-osso"></button>
+      </div>
+      <div id="mensagens" class="rolagem flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto pr-1" aria-live="polite"></div>
+      <div id="frases" class="rolagem grid min-h-0 flex-1 grid-cols-2 content-start gap-1.5 overflow-y-auto pr-1"></div>
+      <form id="escrever" class="mt-1 flex items-end gap-2">
+        <input id="texto" class="campo min-w-0 py-1 text-sm disabled:opacity-50" maxlength="160" autocomplete="off" aria-label="Mensagem" title="Enter abre, Esc sai">
+        <button id="mandar" class="botao px-2 py-1 text-xs">Enviar</button>
+      </form>
+    </section>
 
     <div class="border-t border-osso/20 px-5 py-4">
       <div class="mb-1 flex items-baseline justify-between">
@@ -219,7 +247,7 @@
 
   <dialog id="confirmar" class="janela" aria-labelledby="confirmar-titulo">
     <form method="dialog" class="text-center">
-      <h2 id="confirmar-titulo" data-titulo class="font-titulo text-xl"></h2>
+      <h2 id="confirmar-titulo" data-titulo tabindex="-1" class="outline-none font-titulo text-xl"></h2>
       <p data-texto class="mt-1 text-sm text-nevoa"></p>
       <svg class="enfeite my-4" aria-hidden="true"><use href="#divisa"/></svg>
       <div class="flex justify-center gap-2">
@@ -231,7 +259,7 @@
 
   <dialog id="pedido" class="janela" aria-labelledby="pedido-titulo">
     <form method="dialog" class="text-center">
-      <h2 id="pedido-titulo" data-titulo class="font-titulo text-xl"></h2>
+      <h2 id="pedido-titulo" data-titulo tabindex="-1" class="outline-none font-titulo text-xl"></h2>
       <p data-texto class="mt-1 text-sm text-nevoa"></p>
       <svg class="enfeite my-4" aria-hidden="true"><use href="#divisa"/></svg>
       <div class="flex justify-center gap-2">
@@ -243,7 +271,7 @@
 
   <dialog id="fim" class="janela" aria-labelledby="fim-titulo">
     <form method="dialog" class="text-center">
-      <h2 id="fim-titulo" class="font-titulo text-2xl"></h2>
+      <h2 id="fim-titulo" tabindex="-1" class="outline-none font-titulo text-2xl"></h2>
       <p id="fim-texto" class="mt-1 text-sm text-nevoa"></p>
       <svg class="enfeite my-4" aria-hidden="true"><use href="#divisa"/></svg>
       <div class="flex justify-center gap-2">

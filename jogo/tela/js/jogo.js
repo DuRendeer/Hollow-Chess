@@ -1,5 +1,6 @@
 import { Chess } from 'chess.js';
 import { criarCena } from './cena.js';
+import { criarConversa } from './conversa.js';
 import { criarInicio } from './inicio.js';
 import { criarMusica } from './musica.js';
 
@@ -21,6 +22,11 @@ let pedidoRecebido = null;
 
 const musica = criarMusica($('som'), '/musica.m4a');
 const cena = await criarCena($('cena'), tocar);
+const conversa = criarConversa({
+  enviar: (mensagem) => rede.enviar(mensagem),
+  menuAberto: () => ajustes.menu,
+  alternarMenu: () => alternar('menu'),
+});
 
 function lerSalvo(chave) {
   try {
@@ -131,6 +137,7 @@ function mostrarMenus() {
   mostrar('abrir-menu', !ajustes.menu && !noInicio);
   mostrar('barra', !noInicio);
   mostrar('opcoes', ajustes.opcoes);
+  if (ajustes.menu) conversa.verMensagens();
   $('alternar-opcoes').textContent = ajustes.opcoes ? 'Esconder opções' : 'Opções';
   $('alternar-opcoes').setAttribute('aria-expanded', ajustes.opcoes);
 }
@@ -182,6 +189,7 @@ function mostrarPainel() {
     return i % 2 ? [celula] : [criar('span', '', `${i / 2 + 1}.`), celula];
   }));
   $('jogadas').parentElement.scrollTop = $('jogadas').scrollHeight;
+  conversa.mostrar(mesa);
 }
 
 function jogadasDaCasa(casa) {
@@ -216,8 +224,7 @@ function atualizar(animado = true) {
     [$('fim-titulo').textContent, $('fim-texto').textContent] = fim;
     setTimeout(() => {
       if (!resultado() || noInicio || $('fim').open) return;
-      $('fim').returnValue = '';
-      $('fim').showModal();
+      abrirJanela($('fim'));
     }, animado ? 900 : 0);
   }
 }
@@ -272,11 +279,17 @@ function tocar(casas) {
   marcar();
 }
 
+function abrirJanela(janela) {
+  const escrevendo = document.activeElement === $('texto');
+  janela.returnValue = '';
+  janela.showModal();
+  if (escrevendo) janela.querySelector('h2').focus();
+}
+
 function perguntar(id, textos) {
   const janela = $(id);
   for (const [parte, texto] of Object.entries(textos)) janela.querySelector(`[data-${parte}]`).textContent = texto;
-  janela.returnValue = '';
-  janela.showModal();
+  abrirJanela(janela);
   return new Promise((resolver) => {
     janela.addEventListener('close', () => resolver(janela.returnValue === 'sim'), { once: true });
   });
@@ -334,6 +347,7 @@ function irAoInicio() {
   selecionada = null;
   partida.reset();
   if (!emAndamento(jogadasLocais)) jogadasLocais = [];
+  conversa.limpar();
   fecharJanelas();
   $('conexao').hidden = true;
   $('aviso').hidden = true;
@@ -405,6 +419,7 @@ const aoReceber = {
     selecionada = null;
     fecharJanelas();
     atualizar();
+    conversa.reenviar();
   },
   jogada({ numero, jogada }) {
     if (numero !== partida.history().length + 1 || partida.turn() === mesa.cor) {
@@ -468,6 +483,8 @@ const aoReceber = {
     pedidoRecebido = null;
     $('pedido').close('');
   },
+  conversa: conversa.receber,
+  recebida: conversa.confirmar,
   sair() {
     perderConexao(`${mesa.nome} saiu da partida.`);
   },
@@ -486,20 +503,21 @@ function perderConexao(acabou) {
   mostrarPainel();
 }
 
-rede.aoReceber(({ tipo, nome, mensagem }) => {
+rede.aoReceber(({ tipo, nome, mensagem, conversa: temConversa }) => {
   if (tipo === 'caiu') perderConexao();
   if (tipo === 'acabou') perderConexao('Essa partida não existe mais no outro PC.');
   if (tipo === 'entrou' && convite) {
-    convite.nome = nome;
+    Object.assign(convite, { nome, conversa: temConversa });
     if (!convite.dono) return;
     if (mesa) {
-      Object.assign(mesa, { nome, ligado: true });
+      Object.assign(mesa, { nome, conversa: temConversa, ligado: true });
       mostrarPainel();
     } else {
       mesa = { ...convite, ligado: true, pedido: null };
       abrirPartida(convite.jogadas, convite.cor);
     }
     mandarEstado();
+    conversa.reenviar();
   }
   if (tipo === 'mensagem' && Object.hasOwn(aoReceber, mensagem.tipo) && (mesa ? !mesa.acabou : mensagem.tipo === 'estado')) {
     try {
@@ -617,6 +635,15 @@ for (const cor of 'wb') {
 addEventListener('keydown', (evento) => {
   if (noInicio && evento.key === 'Escape' && $('painel-principal').hidden) inicio.voltar();
   if (noInicio || document.querySelector('dialog[open]')) return;
+  if (evento.target === $('texto')) {
+    if (evento.key === 'Escape') conversa.fechar();
+    return;
+  }
+  if (evento.key === 'Enter' && mesa && !evento.repeat && !evento.target.closest('button, input')) {
+    evento.preventDefault();
+    conversa.abrir();
+    return;
+  }
   if (evento.key === 'Escape') {
     selecionada = null;
     marcar();
