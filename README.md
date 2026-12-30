@@ -58,11 +58,13 @@ npm start
 
 Depois é só abrir http://localhost:4321. No Windows, o `iniciar.bat` faz tudo isso sozinho. Os STL gerados vão para `planejador/impressao`.
 
-Alguns modelos e a música não estão no repositório, porque não são meus e ainda não confirmei se posso redistribuir. Sem eles, o planejador mostra uma peça comum no lugar e diz qual arquivo falta em `planejador/modelos`. O jogo abre normalmente, com todas as peças e sem a música. Para ter música, coloque um arquivo `musica.m4a` em `jogo/tela`.
+Os modelos do Hollow Knight, da Dama Branca e dos Cavaleiros e a música não estão no repositório, porque não são meus e ainda não confirmei se posso redistribuir. Sem eles, o planejador mostra uma peça comum no lugar e diz qual arquivo falta em `planejador/modelos`. O jogo abre normalmente, com todas as peças e sem a música. Para ter música, coloque um arquivo `musica.m4a` em `jogo/tela`.
 
 ## Créditos
 
 Hollow Knight, os personagens e o mundo de Hallownest são da [Team Cherry](https://www.teamcherry.com.au).
+
+O Lurien, a Monomon e o Rei Pálido são meus: desenhei em SVG no Figma, usei uma IA para passar para 3D e montei os modelos a partir daí.
 
 Modelos com licença [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/):
 
