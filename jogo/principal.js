@@ -17,6 +17,7 @@ const tipos = {
   '.json': 'application/json; charset=utf-8',
   '.bin': 'application/octet-stream',
   '.m4a': 'audio/mp4',
+  '.svg': 'image/svg+xml',
 };
 const seguranca = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:";
 
@@ -56,7 +57,7 @@ function ligarRede() {
 
 function abrirJanela() {
   const janela = new BrowserWindow({
-    width: 1360, height: 860, minWidth: 900, minHeight: 600,
+    width: 1360, height: 860, minWidth: 900, minHeight: 680,
     show: false, backgroundColor: '#08090b', title: 'Hollow Chess', icon: path.join(raiz, 'icone.ico'),
     webPreferences: { preload: path.join(raiz, 'ponte.cjs') },
   });

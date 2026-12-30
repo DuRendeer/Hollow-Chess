@@ -39,6 +39,7 @@
         [data-animado] .menu[data-aberto="false"] .enfeite { scale: 0 1; }
       }
       .inicio { @apply pointer-events-none opacity-0 data-[aberto=true]:pointer-events-auto data-[aberto=true]:opacity-100; background: linear-gradient(to right, var(--color-noite) 8%, rgb(8 9 11 / .86) 32%, transparent 64%); }
+      .logo { filter: drop-shadow(1.2px 0 var(--color-osso)) drop-shadow(-1.2px 0 var(--color-osso)) drop-shadow(0 1.2px var(--color-osso)) drop-shadow(0 -1.2px var(--color-osso)); }
       .item { @apply relative w-full py-2 text-left font-titulo text-xl text-nevoa hover:text-osso focus-visible:text-osso; }
       .item::before { content: ""; position: absolute; left: -22px; top: 50%; width: 8px; height: 8px; margin-top: -4px; rotate: 45deg; scale: 0; background: var(--color-osso); }
       .item:hover::before, .item:focus-visible::before { scale: 1; }
@@ -70,7 +71,7 @@
 
   <main class="relative min-w-0 flex-1 overflow-hidden">
     <div id="cena" class="absolute inset-0 overflow-hidden [&>canvas]:block"></div>
-    <p id="carregando" class="absolute inset-0 grid place-items-center bg-noite font-titulo text-lg text-nevoa">Arrumando as peças</p>
+    <p id="carregando" class="absolute inset-0 z-20 flex flex-col items-center justify-center gap-6 bg-noite font-titulo text-lg text-nevoa"><img class="logo h-48" src="/logo.svg" alt="">Arrumando as peças</p>
     <div id="barra" class="surgir absolute bottom-4 left-4 flex flex-row-reverse gap-2">
       <div id="opcoes" class="surgir flex gap-2">
         <button id="menos" class="botao w-9 px-0" aria-label="Afastar" title="Afastar">&minus;</button>
@@ -88,8 +89,13 @@
 
     <section id="inicio" class="inicio absolute inset-0 overflow-y-auto" data-aberto="true" aria-labelledby="nome-do-jogo">
       <div class="flex min-h-full w-120 max-w-full flex-col pt-[clamp(1.5rem,calc(50vh-17rem),13rem)] pb-6 pl-[6vw]">
-        <h1 id="nome-do-jogo" class="font-titulo text-7xl leading-none whitespace-nowrap">Hollow Chess</h1>
-        <p class="mt-4 font-titulo text-lg text-nevoa italic">-DuRendeer version-</p>
+        <div class="flex items-center gap-5">
+          <img class="logo -ml-2 h-36 shrink-0" src="/logo.svg" alt="">
+          <div>
+            <h1 id="nome-do-jogo" class="font-titulo text-6xl leading-none whitespace-nowrap">Hollow Chess</h1>
+            <p class="mt-3 font-titulo text-lg text-nevoa italic">-DuRendeer version-</p>
+          </div>
+        </div>
         <svg class="mt-5 mb-7 h-5 w-70" aria-hidden="true"><use href="#divisa"/></svg>
 
         <div class="w-80">
